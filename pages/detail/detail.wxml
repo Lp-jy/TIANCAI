@@ -1,0 +1,62 @@
+<view class="container" wx:if="{{job}}">
+  <!-- 头部 -->
+  <view class="header">
+    <view class="header-title">{{job.title}}</view>
+    <view class="header-salary">{{job.salary}}</view>
+  </view>
+
+  <!-- 基本信息卡片 -->
+  <view class="info-card">
+    <view class="info-row">
+      <text class="info-label">企业名称</text>
+      <text class="info-value">{{job.company}}</text>
+    </view>
+    <view class="info-row">
+      <text class="info-label">企业类型</text>
+      <view class="info-value">
+        <text class="type-tag type-{{job.type === '央企' ? 'central' : 'state'}}">{{job.type}}</text>
+      </view>
+    </view>
+    <view class="info-row">
+      <text class="info-label">工作城市</text>
+      <text class="info-value">{{job.province}} · {{job.city}}</text>
+    </view>
+    <view class="info-row">
+      <text class="info-label">学历要求</text>
+      <text class="info-value">{{job.education}}</text>
+    </view>
+    <view class="info-row">
+      <text class="info-label">发布时间</text>
+      <text class="info-value">{{job.publishDate}}</text>
+    </view>
+  </view>
+
+  <!-- 岗位描述 -->
+  <view class="section">
+    <view class="section-title">岗位描述</view>
+    <view class="section-content">
+      <text class="desc-text">{{job.description}}</text>
+    </view>
+  </view>
+
+  <!-- 投递链接 -->
+  <view class="section">
+    <view class="section-title">投递方式</view>
+    <view class="link-card">
+      <view class="link-url">{{job.link}}</view>
+      <button class="btn-copy" bindtap="onCopyLink">复制链接</button>
+    </view>
+  </view>
+
+  <!-- 底部操作栏 -->
+  <view class="bottom-bar">
+    <button class="btn-apply" bindtap="onCopyLink">
+      <text>复制投递链接</text>
+    </button>
+  </view>
+</view>
+
+<!-- 加载中 -->
+<view class="loading" wx:if="{{!job}}">
+  <text>加载中...</text>
+</view>

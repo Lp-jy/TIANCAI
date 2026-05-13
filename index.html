@@ -1,0 +1,2343 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>和你奔赴心动星球</title>
+<!-- All fonts use system defaults, no external CDN needed -->
+<style>
+/* ===== RESET & BASE ===== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;font-family:'Noto Sans SC','PingFang SC',sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+body{background:#0a0a1a;color:#fff}
+
+/* ===== CSS CUSTOM PROPERTIES ===== */
+:root{
+  --pink:#ff6b9d;--pink-light:#ffb7c5;--pink-glow:#ff8cab;
+  --purple:#c44dff;--purple-light:#e8b4f8;--purple-glow:#b28dff;
+  --gold:#ffd700;--gold-light:#fff8dc;
+  --blue:#64b5f6;--blue-glow:#90caf9;
+  --bg-dark:#0a0a1a;--text:#fff;--text-dim:rgba(255,255,255,0.7);
+  --font-display:'STKaiti','KaiTi','DFKai-SB','楷体',cursive,sans-serif;
+  --font-body:'Microsoft YaHei','PingFang SC','Hiragino Sans GB','WenQuanYi Micro Hei','微软雅黑',sans-serif;
+  --radius:16px;--radius-lg:24px;
+  --shadow-glow:0 0 30px rgba(255,107,157,0.4);
+  --transition:0.5s cubic-bezier(0.4,0,0.2,1);
+}
+
+/* ===== APP CONTAINER ===== */
+#app{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#particle-canvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#overlay-transition{position:fixed;top:0;left:0;width:100%;height:100%;z-index:100;background:rgba(10,10,26,0.95);opacity:0;pointer-events:none;transition:opacity 0.4s ease}
+#overlay-transition.active{opacity:1;pointer-events:all}
+
+/* ===== SCREEN BASE ===== */
+.screen{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:1;opacity:0;pointer-events:none;transition:opacity var(--transition);padding:20px;overflow-y:auto}
+.screen.active{opacity:1;pointer-events:all;z-index:2}
+
+/* ===== TITLE SCREEN ===== */
+#screen-title{background:linear-gradient(135deg,#1a0a2e 0%,#2d1b4e 30%,#0d3b2e 70%,#0a1a2e 100%);background-size:400% 400%;animation:gradientShift 15s ease infinite}
+.title-art{position:relative;width:180px;height:180px;margin-bottom:24px}
+.title-planet{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:100px;height:100px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff8cab,#c44dff 60%,#6b2fa0);box-shadow:0 0 60px rgba(255,107,157,0.5),0 0 120px rgba(196,77,255,0.3),inset 0 -10px 30px rgba(0,0,0,0.3);animation:planetPulse 3s ease-in-out infinite}
+.title-planet::after{content:'';position:absolute;top:20%;left:25%;width:15px;height:15px;border-radius:50%;background:rgba(255,255,255,0.3);animation:shimmer 2s ease-in-out infinite}
+.orbit-ring{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:160px;height:160px;border:2px solid rgba(255,255,255,0.15);border-radius:50%;animation:orbitSpin 8s linear infinite}
+.orbit-heart{position:absolute;font-size:20px;animation:orbitFloat 4s ease-in-out infinite}
+.orbit-heart:nth-child(1){top:-8px;left:50%;transform:translateX(-50%);animation-delay:0s}
+.orbit-heart:nth-child(2){bottom:-8px;left:50%;transform:translateX(-50%);animation-delay:1.3s}
+.orbit-heart:nth-child(3){top:50%;right:-8px;transform:translateY(-50%);animation-delay:2.6s}
+.orbit-heart:nth-child(4){top:50%;left:-8px;transform:translateY(-50%);animation-delay:3.9s}
+.game-title{font-family:var(--font-display);font-size:clamp(24px,5vw,40px);text-align:center;background:linear-gradient(135deg,#ff6b9d,#c44dff,#ff8cab);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;filter:drop-shadow(0 0 20px rgba(255,107,157,0.5));margin-bottom:12px;animation:fadeSlideUp 1s ease}
+.game-subtitle{font-size:14px;color:var(--text-dim);margin-bottom:40px;letter-spacing:0.2em;animation:fadeSlideUp 1s ease 0.2s both}
+.btn-primary{font-family:var(--font-display);font-size:20px;padding:14px 48px;border:none;border-radius:50px;background:linear-gradient(135deg,#ff6b9d,#c44dff);color:#fff;cursor:pointer;box-shadow:var(--shadow-glow);transition:transform 0.3s ease,box-shadow 0.3s ease;letter-spacing:0.1em;animation:fadeSlideUp 1s ease 0.4s both}
+.btn-primary:hover{transform:scale(1.05);box-shadow:0 0 50px rgba(255,107,157,0.6)}
+.btn-primary:active{transform:scale(0.95)}
+.btn-secondary{font-family:var(--font-display);font-size:16px;padding:10px 32px;border:2px solid rgba(255,255,255,0.3);border-radius:50px;background:transparent;color:#fff;cursor:pointer;transition:all 0.3s ease}
+.btn-secondary:hover{border-color:var(--pink);color:var(--pink)}
+
+/* ===== CHAPTER BACKGROUNDS ===== */
+.bg-ch1{background:linear-gradient(135deg,#1a0a2e 0%,#2d1b4e 30%,#0d3b2e 70%,#162a1a 100%);background-size:400% 400%;animation:gradientShift 15s ease infinite}
+.bg-ch2{background:linear-gradient(135deg,#0a0a2e 0%,#1a1a4e 30%,#2d1b6e 70%,#0a1a3e 100%);background-size:400% 400%;animation:gradientShift 12s ease infinite}
+.bg-ch3{background:linear-gradient(135deg,#2e0a1a 0%,#4e1a3a 30%,#6e1b4e 70%,#3e0a2a 100%);background-size:400% 400%;animation:gradientShift 10s ease infinite}
+
+/* ===== NAME INPUT ===== */
+#screen-name-input{background:linear-gradient(135deg,#0a0a2e,#1a1a4e,#2d1b6e)}
+.input-group{width:100%;max-width:360px;text-align:center}
+.input-label{font-family:var(--font-display);font-size:22px;margin-bottom:8px;color:var(--pink-light)}
+.input-hint{font-size:13px;color:var(--text-dim);margin-bottom:20px}
+.name-input{width:100%;padding:14px 20px;border:2px solid rgba(255,255,255,0.2);border-radius:50px;background:rgba(255,255,255,0.05);color:#fff;font-size:18px;text-align:center;outline:none;transition:border-color 0.3s;font-family:var(--font-body)}
+.name-input:focus{border-color:var(--pink)}
+.name-input::placeholder{color:rgba(255,255,255,0.3)}
+
+/* ===== ROLE INTRO ===== */
+#screen-role-intro{background:linear-gradient(135deg,#1a0a2e,#2d1b4e,#0d3b2e)}
+.role-cards{display:flex;gap:24px;flex-wrap:wrap;justify-content:center;margin:24px 0}
+.role-card{width:150px;padding:24px 16px;border-radius:var(--radius-lg);background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);text-align:center;transition:all 0.3s ease}
+.role-card:hover{background:rgba(255,255,255,0.1);border-color:var(--pink)}
+.role-icon{font-size:48px;margin-bottom:12px}
+.role-name{font-family:var(--font-display);font-size:18px;margin-bottom:8px;color:var(--pink)}
+.role-desc{font-size:12px;color:var(--text-dim);line-height:1.6}
+.role-divider{display:flex;align-items:center;gap:12px;margin:8px 0}
+.role-divider .line{flex:1;height:1px;background:rgba(255,255,255,0.15)}
+.role-divider .heart{color:var(--pink);font-size:20px;animation:heartbeatPulse 1.5s ease-in-out infinite}
+
+/* ===== PROLOGUE ===== */
+#screen-prologue{background:linear-gradient(180deg,#0a0a1a,#1a0a2e,#2d1b4e)}
+.prologue-text{max-width:500px;font-size:16px;line-height:2;text-align:center;color:var(--text-dim);animation:fadeSlideUp 1s ease}
+.prologue-text .highlight{color:var(--pink);font-weight:700}
+.prologue-text .typing{cursor:default}
+
+/* ===== CHAPTER INTRO ===== */
+.chapter-intro-content{text-align:center;animation:chapterCardReveal 1.2s cubic-bezier(0.68,-0.55,0.27,1.55)}
+.chapter-number{font-family:var(--font-display);font-size:60px;background:linear-gradient(135deg,var(--pink),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.chapter-title{font-family:var(--font-display);font-size:clamp(28px,6vw,42px);margin:12px 0}
+.chapter-subtitle{font-size:14px;color:var(--text-dim);letter-spacing:0.2em;margin-bottom:24px}
+.chapter-decoration{font-size:40px;animation:floatUpDown 2s ease-in-out infinite}
+
+/* ===== DIALOGUE SCREEN ===== */
+#screen-dialogue{justify-content:flex-end;padding-bottom:40px}
+.dialogue-characters{position:absolute;top:10%;width:100%;display:flex;justify-content:center;gap:60px}
+.dialogue-character{text-align:center;transition:all 0.5s ease}
+.dialogue-character .char-avatar{width:70px;height:70px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:36px;margin:0 auto 8px;background:rgba(255,255,255,0.05);border:2px solid rgba(255,255,255,0.1);transition:all 0.5s ease}
+.dialogue-character.speaking .char-avatar{border-color:var(--pink);box-shadow:0 0 30px rgba(255,107,157,0.4);animation:gentleFloat 2s ease-in-out infinite}
+.dialogue-character .char-name{font-family:var(--font-display);font-size:14px;color:var(--text-dim)}
+.dialogue-character.speaking .char-name{color:var(--pink)}
+.dialogue-box{width:100%;max-width:500px;padding:24px;border-radius:var(--radius-lg);background:rgba(0,0,0,0.6);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.1);margin-bottom:16px;animation:fadeSlideUp 0.5s ease}
+.dialogue-speaker{font-family:var(--font-display);font-size:14px;color:var(--pink);margin-bottom:8px}
+.dialogue-text{font-size:16px;line-height:1.8;min-height:50px}
+.dialogue-choices{width:100%;max-width:500px;display:flex;flex-direction:column;gap:10px;animation:fadeSlideUp 0.5s ease}
+.choice-btn{width:100%;padding:14px 20px;border:1px solid rgba(255,255,255,0.15);border-radius:var(--radius);background:rgba(255,255,255,0.03);color:#fff;font-size:15px;text-align:left;cursor:pointer;transition:all 0.3s ease;font-family:var(--font-body);line-height:1.5}
+.choice-btn:hover{border-color:var(--pink);background:rgba(255,107,157,0.1);transform:translateX(4px)}
+.choice-btn:active{transform:scale(0.98)}
+.dialogue-tap-hint{font-size:12px;color:rgba(255,255,255,0.3);text-align:center;animation:pulse 2s ease-in-out infinite;margin-top:8px}
+
+/* ===== TASK SCREENS ===== */
+#screen-task-intro{background:rgba(0,0,0,0.8)}
+.task-intro-content{max-width:420px;text-align:center;animation:zoomIn 0.7s cubic-bezier(0.68,-0.55,0.27,1.55)}
+.task-intro-icon{font-size:60px;margin-bottom:16px;animation:floatUpDown 2s ease-in-out infinite}
+.task-intro-title{font-family:var(--font-display);font-size:26px;margin-bottom:12px}
+.task-intro-desc{font-size:14px;color:var(--text-dim);line-height:1.8;margin-bottom:24px}
+.task-intro-roles{display:flex;gap:16px;justify-content:center;margin-bottom:24px;flex-wrap:wrap}
+.task-intro-role{flex:1;min-width:120px;padding:12px;border-radius:var(--radius);background:rgba(255,255,255,0.05);text-align:center}
+.task-intro-role .role-label{font-size:11px;color:var(--text-dim);margin-bottom:4px}
+.task-intro-role .role-task{font-size:13px;color:var(--pink-light)}
+
+/* ===== TASK GAME AREA ===== */
+#screen-task-game{background:rgba(0,0,0,0.85);padding:0}
+.task-game-header{position:absolute;top:20px;left:0;width:100%;display:flex;justify-content:space-between;align-items:center;padding:0 20px;z-index:5}
+.task-timer{font-family:var(--font-display);font-size:28px;color:var(--gold)}
+.task-timer.urgent{color:#ff4444;animation:heartbeatPulse 0.5s ease-in-out infinite}
+.task-score-display{font-size:14px;color:var(--text-dim)}
+.task-player-badge{padding:8px 20px;border-radius:50px;font-family:var(--font-display);font-size:14px;animation:fadeSlideUp 0.5s ease}
+.task-player-badge.player-a{background:rgba(255,107,157,0.2);color:var(--pink);border:1px solid rgba(255,107,157,0.3)}
+.task-player-badge.player-b{background:rgba(100,181,246,0.2);color:var(--blue);border:1px solid rgba(100,181,246,0.3)}
+.task-game-content{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:80px 20px 20px}
+.task-instruction{font-size:16px;color:var(--text-dim);text-align:center;margin-bottom:20px;line-height:1.6}
+.task-canvas{border-radius:var(--radius);background:rgba(255,255,255,0.02);cursor:pointer;touch-action:none;max-width:100%}
+
+/* Rhythm Sync */
+.rhythm-orbs{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin:20px 0}
+.rhythm-orb{width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,0.05);border:3px solid rgba(255,255,255,0.15);cursor:pointer;transition:all 0.3s ease;display:flex;align-items:center;justify-content:center;font-size:24px}
+.rhythm-orb.active{background:rgba(255,107,157,0.2);border-color:var(--pink);box-shadow:0 0 30px rgba(255,107,157,0.5);animation:heartbeatPulse 0.8s ease-in-out infinite}
+.rhythm-orb.tapped{background:rgba(100,181,246,0.3);border-color:var(--blue);box-shadow:0 0 20px rgba(100,181,246,0.4)}
+.rhythm-orb.ghost{background:rgba(255,255,255,0.02);border-color:rgba(255,255,255,0.05)}
+
+/* Choice Cards */
+.choice-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:400px;margin:16px 0}
+.choice-card{padding:20px 16px;border-radius:var(--radius);border:2px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.03);cursor:pointer;text-align:center;transition:all 0.3s ease;font-size:14px;line-height:1.6}
+.choice-card:hover{border-color:var(--pink);background:rgba(255,107,157,0.08)}
+.choice-card.selected{border-color:var(--pink);background:rgba(255,107,157,0.15);box-shadow:0 0 20px rgba(255,107,157,0.2)}
+.choice-card.player-b-view{cursor:default}
+.choice-card.player-b-view:hover{border-color:rgba(255,255,255,0.1);background:rgba(255,255,255,0.03)}
+
+/* Memory Grid */
+.memory-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:100%;max-width:320px;margin:16px auto}
+.memory-cell{aspect-ratio:1;border-radius:12px;background:rgba(255,255,255,0.03);border:2px solid rgba(255,255,255,0.08);cursor:pointer;transition:all 0.3s ease;display:flex;align-items:center;justify-content:center;font-size:24px}
+.memory-cell.lit{background:rgba(255,215,0,0.15);border-color:var(--gold);box-shadow:0 0 20px rgba(255,215,0,0.3)}
+.memory-cell.selected-cell{background:rgba(100,181,246,0.2);border-color:var(--blue);box-shadow:0 0 15px rgba(100,181,246,0.3)}
+.memory-cell.correct{background:rgba(76,175,80,0.2);border-color:#4caf50;box-shadow:0 0 15px rgba(76,175,80,0.3)}
+.memory-cell.wrong{background:rgba(244,67,54,0.2);border-color:#f44336;box-shadow:0 0 15px rgba(244,67,54,0.3)}
+
+/* Quick Time */
+.qt-area{width:100%;max-width:350px;height:250px;display:flex;align-items:center;justify-content:center;position:relative}
+.qt-target{width:90px;height:90px;border-radius:50%;position:absolute;cursor:pointer;transition:transform 0.1s ease;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:14px}
+.qt-target.player-a-target{background:radial-gradient(circle,rgba(255,107,157,0.4),rgba(255,107,157,0.1));border:3px solid var(--pink);}
+.qt-target.player-b-target{background:radial-gradient(circle,rgba(100,181,246,0.4),rgba(100,181,246,0.1));border:3px solid var(--blue);}
+.qt-target.hit{animation:popBurst 0.3s ease}
+.qt-timer-ring{position:absolute;width:110px;height:110px;border-radius:50%;border:2px solid rgba(255,255,255,0.1)}
+.qt-score-zone{position:absolute;bottom:10px;font-family:var(--font-display);font-size:24px;transition:all 0.3s ease}
+.qt-score-zone.perfect{color:#ffd700;animation:popBurst 0.4s ease}
+
+/* Rank Choice */
+.rank-list{width:100%;max-width:400px;display:flex;flex-direction:column;gap:8px;margin:16px 0}
+.rank-item{padding:14px 16px;border-radius:var(--radius);border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.03);cursor:pointer;transition:all 0.3s ease;display:flex;align-items:center;gap:12px;font-size:14px}
+.rank-item:hover{border-color:var(--pink);background:rgba(255,107,157,0.05)}
+.rank-item.ranked{border-color:var(--purple);background:rgba(196,77,255,0.1)}
+.rank-item .rank-num{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:14px;flex-shrink:0}
+.rank-item.ranked .rank-num{background:var(--purple);color:#fff}
+
+/* ===== TASK RESULT ===== */
+#screen-task-result{background:rgba(0,0,0,0.9);z-index:10}
+.result-content{text-align:center;animation:zoomIn 0.6s cubic-bezier(0.68,-0.55,0.27,1.55)}
+.result-icon{font-size:64px;margin-bottom:16px}
+.result-title{font-family:var(--font-display);font-size:28px;margin-bottom:8px}
+.result-score{font-size:40px;font-family:var(--font-display);margin:12px 0}
+.result-stars{display:flex;gap:8px;justify-content:center;margin:16px 0}
+.result-star{font-size:36px;opacity:0.2;transition:all 0.5s ease}
+.result-star.earned{opacity:1;animation:starPopIn 0.6s cubic-bezier(0.68,-0.55,0.27,1.55) forwards}
+.result-star:nth-child(1).earned{animation-delay:0.1s}
+.result-star:nth-child(2).earned{animation-delay:0.3s}
+.result-star:nth-child(3).earned{animation-delay:0.5s}
+.result-desc{font-size:14px;color:var(--text-dim);line-height:1.8;max-width:380px;margin:12px auto}
+.result-reward{font-size:14px;color:var(--gold);margin-top:8px;animation:fadeSlideUp 0.5s ease 0.8s both}
+
+/* ===== HANDOFF OVERLAY ===== */
+#handoff-overlay{position:fixed;top:0;left:0;width:100%;height:100%;z-index:90;background:rgba(10,10,26,0.95);display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity 0.4s ease}
+#handoff-overlay.active{opacity:1;pointer-events:all}
+.handoff-icon{font-size:48px;animation:floatUpDown 1.5s ease-in-out infinite;margin-bottom:20px}
+.handoff-text{font-family:var(--font-display);font-size:24px;margin-bottom:8px;text-align:center}
+.handoff-subtext{font-size:14px;color:var(--text-dim);margin-bottom:32px}
+.handoff-passing-hearts{position:absolute;pointer-events:none;width:100%;height:100%;overflow:hidden}
+.handoff-passing-hearts span{position:absolute;font-size:20px;animation:heartFlyAcross 3s ease-in-out infinite}
+.handoff-passing-hearts span:nth-child(1){top:20%;animation-delay:0s}
+.handoff-passing-hearts span:nth-child(2){top:40%;animation-delay:0.5s}
+.handoff-passing-hearts span:nth-child(3){top:60%;animation-delay:1s}
+.handoff-passing-hearts span:nth-child(4){top:80%;animation-delay:1.5s}
+.handoff-passing-hearts span:nth-child(5){top:30%;animation-delay:2s}
+
+/* ===== CHAPTER OUTRO ===== */
+#screen-chapter-outro{background:rgba(0,0,0,0.9)}
+.chapter-outro-content{text-align:center;max-width:450px;animation:fadeSlideUp 1s ease}
+.chapter-outro-icon{font-size:56px;margin-bottom:16px;animation:floatUpDown 2s ease-in-out infinite}
+.chapter-outro-title{font-family:var(--font-display);font-size:28px;margin-bottom:12px}
+.chapter-outro-text{font-size:15px;color:var(--text-dim);line-height:2;margin-bottom:24px}
+.chapter-outro-stats{display:flex;gap:24px;justify-content:center;margin-bottom:24px}
+.chapter-stat{text-align:center}
+.chapter-stat-val{font-family:var(--font-display);font-size:28px;color:var(--pink)}
+.chapter-stat-label{font-size:12px;color:var(--text-dim)}
+
+/* ===== ENDING ===== */
+#screen-ending{background:linear-gradient(135deg,#1a0a2e,#2d1b4e,#4e1a3a);z-index:10}
+.ending-content{text-align:center;animation:chapterCardReveal 1.5s cubic-bezier(0.68,-0.55,0.27,1.55);max-width:450px}
+.ending-rank{font-family:var(--font-display);font-size:80px;background:linear-gradient(135deg,#ffd700,#ff8cab,#c44dff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:floatUpDown 3s ease-in-out infinite}
+.ending-title{font-family:var(--font-display);font-size:clamp(24px,5vw,36px);margin:12px 0}
+.ending-desc{font-size:15px;color:var(--text-dim);line-height:2;margin:16px 0 24px}
+.ending-stats{display:flex;gap:20px;justify-content:center;flex-wrap:wrap;margin-bottom:24px}
+.ending-stat{text-align:center;padding:12px 20px;border-radius:var(--radius);background:rgba(255,255,255,0.05)}
+.ending-stat-val{font-family:var(--font-display);font-size:24px;color:var(--gold)}
+
+/* ===== CREDITS ===== */
+#screen-credits{background:rgba(10,10,26,0.98)}
+.credits-scroll{text-align:center;animation:creditsRoll 30s linear infinite}
+.credits-scroll h2{font-family:var(--font-display);font-size:28px;margin-bottom:8px}
+.credits-scroll .credits-role{font-size:13px;color:var(--text-dim);margin-bottom:4px}
+.credits-scroll .credits-name{font-family:var(--font-display);font-size:18px;color:var(--pink);margin-bottom:20px}
+.credits-scroll .credits-message{font-size:14px;color:var(--text-dim);line-height:2;max-width:400px;margin:24px auto;font-style:italic}
+
+/* ===== PERSISTENT CHROME ===== */
+#chapter-indicator{position:fixed;top:16px;right:16px;z-index:50;display:flex;gap:8px}
+#chapter-indicator .dot{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,0.2);transition:all 0.3s ease}
+#chapter-indicator .dot.completed{background:var(--pink)}
+#chapter-indicator .dot.current{background:var(--gold);box-shadow:0 0 10px rgba(255,215,0,0.5)}
+#affection-meter{position:fixed;top:16px;left:16px;z-index:50;width:40px;height:40px}
+#affection-meter svg{width:100%;height:100%}
+#affection-fill{transition:all 0.8s ease}
+#player-turn-indicator{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:50;padding:8px 20px;border-radius:50px;font-family:var(--font-display);font-size:13px;pointer-events:none;transition:all 0.3s ease}
+#player-turn-indicator.turn-a{background:rgba(255,107,157,0.2);color:var(--pink);border:1px solid rgba(255,107,157,0.3)}
+#player-turn-indicator.turn-b{background:rgba(100,181,246,0.2);color:var(--blue);border:1px solid rgba(100,181,246,0.3)}
+#player-turn-indicator.hidden{opacity:0}
+
+/* ===== ANIMATION KEYFRAMES ===== */
+@keyframes gradientShift{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+@keyframes planetPulse{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.05)}}
+@keyframes shimmer{0%,100%{opacity:0.3;transform:translateX(0)}50%{opacity:0.6;transform:translateX(5px)}}
+@keyframes orbitSpin{from{transform:translate(-50%,-50%) rotate(0deg)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes orbitFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-8px) scale(1.15)}}
+@keyframes fadeSlideUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+@keyframes floatUpDown{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes heartbeatPulse{0%,100%{transform:scale(1)}15%{transform:scale(1.15)}30%{transform:scale(1)}}
+@keyframes pulse{0%,100%{opacity:0.3}50%{opacity:0.7}}
+@keyframes chapterCardReveal{0%{transform:scale(1.5) rotate(-3deg);opacity:0;filter:blur(10px)}60%{transform:scale(0.95) rotate(1deg);opacity:1;filter:blur(0)}100%{transform:scale(1) rotate(0deg)}}
+@keyframes zoomIn{0%{transform:scale(0.5);opacity:0}70%{transform:scale(1.05);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes starPopIn{0%{transform:scale(0) rotate(-180deg);opacity:0}60%{transform:scale(1.3) rotate(10deg);opacity:1}100%{transform:scale(1) rotate(0deg)}}
+@keyframes popBurst{0%{transform:scale(1)}50%{transform:scale(1.3)}100%{transform:scale(0);opacity:0}}
+@keyframes gentleFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes heartFlyAcross{0%{left:-50px;opacity:0;transform:translateY(0) rotate(0deg)}10%{opacity:1}90%{opacity:1}100%{left:110%;opacity:0;transform:translateY(-30px) rotate(30deg)}}
+@keyframes creditsRoll{0%{transform:translateY(100vh)}100%{transform:translateY(-200%)}}
+@keyframes wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
+@keyframes glowPulse{0%,100%{box-shadow:0 0 20px rgba(255,107,157,0.3)}50%{box-shadow:0 0 40px rgba(255,107,157,0.6)}}
+@keyframes sparkle{0%,100%{opacity:0;transform:scale(0)}50%{opacity:1;transform:scale(1)}}
+
+/* ===== SCROLLBAR ===== */
+.screen::-webkit-scrollbar{width:4px}
+.screen::-webkit-scrollbar-track{background:transparent}
+.screen::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:2px}
+
+/* ===== MOBILE ===== */
+@media(max-width:480px){
+  .role-cards{gap:12px}
+  .role-card{width:130px;padding:16px 12px}
+  .choice-cards{grid-template-columns:1fr}
+  .dialogue-character .char-avatar{width:50px;height:50px;font-size:28px}
+  .qt-target{width:70px;height:70px}
+  .rhythm-orb{width:48px;height:48px;font-size:20px}
+  .rhythm-orbs{gap:10px}
+  .game-title{font-size:24px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+<canvas id="particle-canvas"></canvas>
+<div id="overlay-transition"></div>
+
+<!-- TITLE -->
+<div id="screen-title" class="screen active">
+  <div class="title-art">
+    <div class="title-planet"></div>
+    <div class="orbit-ring">
+      <span class="orbit-heart">💕</span>
+      <span class="orbit-heart">💖</span>
+      <span class="orbit-heart">💗</span>
+      <span class="orbit-heart">💝</span>
+    </div>
+  </div>
+  <h1 class="game-title">和你奔赴心动星球</h1>
+  <p class="game-subtitle">Journey to the Heartbeat Planet</p>
+  <button class="btn-primary" id="btn-start-game">💫 开始冒险</button>
+  <button class="btn-secondary" style="margin-top:12px;font-size:13px" id="btn-continue">📝 继续旅程</button>
+</div>
+
+<!-- NAME INPUT -->
+<div id="screen-name-input" class="screen">
+  <div class="input-group" id="name-input-group">
+    <p class="input-label" id="name-input-label">请输入你的名字</p>
+    <p class="input-hint" id="name-input-hint">第一位冒险者</p>
+    <input type="text" class="name-input" id="name-input-field" placeholder="输入你的名字..." maxlength="10" autocomplete="off">
+    <button class="btn-primary" style="margin-top:24px" id="btn-name-confirm">确认 ✨</button>
+  </div>
+</div>
+
+<!-- ROLE INTRO -->
+<div id="screen-role-intro" class="screen">
+  <div style="text-align:center;animation:fadeSlideUp 0.8s ease;max-width:450px">
+    <p style="font-family:var(--font-display);font-size:22px;margin-bottom:8px">你们的角色</p>
+    <p style="font-size:13px;color:var(--text-dim);margin-bottom:24px">在这场心动冒险中，每个人都有自己的使命</p>
+    <div class="role-cards">
+      <div class="role-card">
+        <div class="role-icon">⚔️</div>
+        <div class="role-name" id="role-a-name">行动者</div>
+        <div class="role-desc">执行任务、开辟道路<br>用行动创造心动的瞬间</div>
+      </div>
+      <div class="role-divider">
+        <span class="line"></span>
+        <span class="heart">💕</span>
+        <span class="line"></span>
+      </div>
+      <div class="role-card">
+        <div class="role-icon">🎵</div>
+        <div class="role-name" id="role-b-name">回应者</div>
+        <div class="role-desc">感知共鸣、回应心意<br>用默契点亮前行的星光</div>
+      </div>
+    </div>
+    <button class="btn-primary" id="btn-role-confirm">准备好了 💝</button>
+  </div>
+</div>
+
+<!-- PROLOGUE -->
+<div id="screen-prologue" class="screen">
+  <div class="prologue-text" id="prologue-content"></div>
+</div>
+
+<!-- CHAPTER INTRO -->
+<div id="screen-chapter-intro" class="screen">
+  <div class="chapter-intro-content" id="chapter-intro-content"></div>
+</div>
+
+<!-- DIALOGUE -->
+<div id="screen-dialogue" class="screen">
+  <div class="dialogue-characters" id="dialogue-characters">
+    <div class="dialogue-character" id="char-a">
+      <div class="char-avatar" id="char-a-avatar">👧</div>
+      <div class="char-name" id="char-a-name"></div>
+    </div>
+    <div class="dialogue-character" id="char-b">
+      <div class="char-avatar" id="char-b-avatar">👦</div>
+      <div class="char-name" id="char-b-name"></div>
+    </div>
+  </div>
+  <div class="dialogue-box" id="dialogue-box">
+    <div class="dialogue-speaker" id="dialogue-speaker"></div>
+    <div class="dialogue-text" id="dialogue-text"></div>
+  </div>
+  <div class="dialogue-choices" id="dialogue-choices"></div>
+  <div class="dialogue-tap-hint" id="dialogue-hint">点击屏幕继续 ▸</div>
+</div>
+
+<!-- TASK INTRO -->
+<div id="screen-task-intro" class="screen">
+  <div class="task-intro-content" id="task-intro-content"></div>
+  <button class="btn-primary" id="btn-task-start" style="margin-top:16px">开始挑战 💪</button>
+</div>
+
+<!-- TASK GAME -->
+<div id="screen-task-game" class="screen">
+  <div class="task-game-header">
+    <div class="task-player-badge" id="task-player-badge"></div>
+    <div class="task-timer" id="task-timer"></div>
+  </div>
+  <div class="task-game-content" id="task-game-content"></div>
+</div>
+
+<!-- TASK RESULT -->
+<div id="screen-task-result" class="screen">
+  <div class="result-content" id="result-content"></div>
+  <button class="btn-primary" id="btn-result-continue" style="margin-top:24px">继续旅程 💫</button>
+</div>
+
+<!-- CHAPTER OUTRO -->
+<div id="screen-chapter-outro" class="screen">
+  <div class="chapter-outro-content" id="chapter-outro-content"></div>
+  <button class="btn-primary" id="btn-chapter-outro">前往下一章 🚀</button>
+</div>
+
+<!-- ENDING -->
+<div id="screen-ending" class="screen">
+  <div class="ending-content" id="ending-content"></div>
+  <button class="btn-primary" id="btn-ending-continue">✨ 查看致谢</button>
+</div>
+
+<!-- CREDITS -->
+<div id="screen-credits" class="screen">
+  <div class="credits-scroll" id="credits-scroll"></div>
+  <button class="btn-secondary" style="margin-top:24px" id="btn-return-title">回到星球 💫</button>
+</div>
+
+<!-- HANDOFF OVERLAY -->
+<div id="handoff-overlay">
+  <div class="handoff-passing-hearts">
+    <span>💕</span><span>💖</span><span>💗</span><span>💝</span><span>💓</span>
+  </div>
+  <div class="handoff-icon">📱</div>
+  <div class="handoff-text" id="handoff-text"></div>
+  <div class="handoff-subtext">请将设备传递给下一位玩家</div>
+  <button class="btn-primary" id="btn-handoff-ready">我已就绪 ✨</button>
+</div>
+
+<!-- PERSISTENT CHROME -->
+<div id="chapter-indicator">
+  <span class="dot" data-ch="1"></span>
+  <span class="dot" data-ch="2"></span>
+  <span class="dot" data-ch="3"></span>
+</div>
+<div id="affection-meter">
+  <svg viewBox="0 0 40 40">
+    <defs><clipPath id="heartClip"><path d="M20,33 L5,18 A10,10 0 0,1 20,10 A10,10 0 0,1 35,18 Z"/></clipPath></defs>
+    <path d="M20,33 L5,18 A10,10 0 0,1 20,10 A10,10 0 0,1 35,18 Z" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"/>
+    <rect id="affection-fill" x="0" y="35" width="40" height="40" fill="url(#heartGrad)" clip-path="url(#heartClip)" transition="y 0.8s ease"/>
+    <defs><linearGradient id="heartGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ff6b9d"/><stop offset="100%" stop-color="#c44dff"/></linearGradient></defs>
+  </svg>
+</div>
+<div id="player-turn-indicator" class="hidden">
+  <span id="turn-label"></span>
+</div>
+</div>
+
+<script>
+// ============================================================
+// SECTION 1: GAME STATE
+// ============================================================
+const GS = {
+  current: 'TITLE', previous: null,
+  playerA: { name: '', avatar: 0 },
+  playerB: { name: '', avatar: 0 },
+  activePlayer: 'A',
+  chapter: 1,
+  chapterTaskIndex: 0,
+  chapterDialogueIndex: 0,
+  affectionScore: 50,
+  taskScores: [],
+  totalStars: 0,
+  tasksPassed: 0,
+  taskConfig: null,
+  taskPhase: 'A',
+  taskPhaseData: {},
+  taskScore: 0,
+  dialogueHistory: [],
+  unlockedNodes: new Set(),
+  particleTheme: 'hearts',
+  textSpeed: 45,
+  typewriterInterval: null,
+  currentDialogueNode: null,
+  dialogueQueue: [],
+  taskTimerInterval: null,
+  taskTimeLeft: 0,
+  chapterBgClass: 'bg-ch1'
+};
+
+// ============================================================
+// SECTION 2: UTILITY FUNCTIONS
+// ============================================================
+const $ = id => document.getElementById(id.replace(/^#/, ''));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+const rand = (min, max) => Math.random() * (max - min) + min;
+const randInt = (min, max) => Math.floor(rand(min, max + 1));
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) { const j = randInt(0, i); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+// ============================================================
+// SECTION 3: PARTICLE ENGINE
+// ============================================================
+class ParticleEngine {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.particles = [];
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+    this.presets = {
+      hearts: { shape: 'heart', colors: ['#ff6b9d','#c44dff','#ff8cab','#ffb7c5'], count: 25 },
+      stars: { shape: 'star', colors: ['#ffd700','#fff8dc','#ffec8b','#ffe4b5'], count: 30 },
+      sparkles: { shape: 'circle', colors: ['#ffffff','#ffe4e1','#fff0f5','#e8b4f8'], count: 20 },
+      sakura: { shape: 'petal', colors: ['#ffb7c5','#ffd1dc','#ffe4e1','#ffc0cb'], count: 18 },
+      magic: { shape: 'diamond', colors: ['#e8b4f8','#c39bff','#b28dff','#d4a5ff'], count: 28 },
+      fireflies: { shape: 'circle', colors: ['#a5d6a7','#c8e6c9','#e8f5e9','#fff9c4'], count: 22 }
+    };
+    this.currentPreset = 'hearts';
+    this.running = false;
+  }
+  resize() {
+    this.canvas.width = window.innerWidth;
+    this.canvas.height = window.innerHeight;
+  }
+  setTheme(name) {
+    if (this.presets[name]) this.currentPreset = name;
+    this.particles = [];
+    const p = this.presets[this.currentPreset];
+    for (let i = 0; i < p.count; i++) this.spawnParticle();
+  }
+  spawnParticle() {
+    const p = this.presets[this.currentPreset];
+    this.particles.push({
+      x: rand(0, this.canvas.width),
+      y: rand(-100, this.canvas.height),
+      vx: rand(-0.3, 0.3),
+      vy: rand(0.3, 1.2),
+      size: rand(3, 12),
+      color: p.colors[randInt(0, p.colors.length - 1)],
+      opacity: rand(0.2, 0.8),
+      rotation: rand(0, Math.PI * 2),
+      rotSpeed: rand(-0.02, 0.02),
+      life: rand(0, 1),
+      shape: p.shape
+    });
+  }
+  burst(x, y, count, colors) {
+    for (let i = 0; i < count; i++) {
+      const angle = rand(0, Math.PI * 2);
+      const speed = rand(1, 5);
+      this.particles.push({
+        x, y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 2,
+        size: rand(4, 16),
+        color: colors[randInt(0, colors.length - 1)],
+        opacity: 1,
+        rotation: rand(0, Math.PI * 2),
+        rotSpeed: rand(-0.05, 0.05),
+        life: 0,
+        maxLife: rand(0.4, 0.8),
+        shape: 'burst'
+      });
+    }
+  }
+  update() {
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const pt = this.particles[i];
+      pt.x += pt.vx;
+      pt.y += pt.vy;
+      pt.rotation += pt.rotSpeed;
+      if (pt.maxLife !== undefined) {
+        pt.life += 0.008;
+        pt.opacity = 1 - (pt.life / pt.maxLife);
+        pt.size *= 0.99;
+        if (pt.life >= pt.maxLife) { this.particles.splice(i, 1); continue; }
+      }
+      if (pt.y > this.canvas.height + 50) { pt.y = -50; pt.x = rand(0, this.canvas.width); pt.life = 0; }
+      if (pt.x < -50) pt.x = this.canvas.width + 50;
+      if (pt.x > this.canvas.width + 50) pt.x = -50;
+    }
+    const target = this.presets[this.currentPreset].count + (this.burstParticles || 0);
+    while (this.particles.filter(p => p.maxLife === undefined).length < target) this.spawnParticle();
+  }
+  draw() {
+    const ctx = this.ctx;
+    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    for (const pt of this.particles) {
+      ctx.save();
+      ctx.globalAlpha = pt.opacity;
+      ctx.translate(pt.x, pt.y);
+      ctx.rotate(pt.rotation);
+      ctx.fillStyle = pt.color;
+      const s = pt.size;
+      switch (pt.shape) {
+        case 'heart':
+          ctx.beginPath();
+          ctx.moveTo(0, s * 0.3);
+          ctx.bezierCurveTo(-s * 0.5, -s * 0.3, -s * 0.5, -s * 0.8, 0, -s * 0.3);
+          ctx.bezierCurveTo(s * 0.5, -s * 0.8, s * 0.5, -s * 0.3, 0, s * 0.3);
+          ctx.fill();
+          break;
+        case 'star':
+          ctx.beginPath();
+          for (let i = 0; i < 8; i++) {
+            const r = i % 2 === 0 ? s : s * 0.4;
+            const a = (i * Math.PI) / 4 - Math.PI / 2;
+            i === 0 ? ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r) : ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+          }
+          ctx.closePath(); ctx.fill();
+          break;
+        case 'diamond':
+          ctx.beginPath();
+          ctx.moveTo(0, -s); ctx.lineTo(s * 0.6, 0); ctx.lineTo(0, s); ctx.lineTo(-s * 0.6, 0);
+          ctx.closePath(); ctx.fill();
+          break;
+        case 'petal':
+          ctx.beginPath();
+          ctx.ellipse(0, 0, s * 0.5, s * 0.2, Math.PI / 4, 0, Math.PI * 2);
+          ctx.fill();
+          break;
+        case 'burst':
+          ctx.beginPath(); ctx.arc(0, 0, s, 0, Math.PI * 2); ctx.fill();
+          ctx.shadowColor = pt.color; ctx.shadowBlur = s * 2;
+          ctx.fill(); ctx.shadowBlur = 0;
+          break;
+        default:
+          ctx.beginPath(); ctx.arc(0, 0, s * 0.5, 0, Math.PI * 2); ctx.fill();
+          ctx.shadowColor = pt.color; ctx.shadowBlur = s;
+          ctx.fill(); ctx.shadowBlur = 0;
+      }
+      ctx.restore();
+    }
+  }
+  startLoop() {
+    if (this.running) return;
+    this.running = true;
+    const frame = () => {
+      this.update(); this.draw();
+      if (this.running) this.rafId = requestAnimationFrame(frame);
+    };
+    this.rafId = requestAnimationFrame(frame);
+  }
+  stopLoop() {
+    this.running = false;
+    if (this.rafId) cancelAnimationFrame(this.rafId);
+  }
+}
+
+// ============================================================
+// SECTION 4: SCREEN MANAGEMENT
+// ============================================================
+async function showScreen(id, direction) {
+  const prev = document.querySelector('.screen.active');
+  if (prev) {
+    prev.classList.remove('active');
+    prev.style.animation = '';
+  }
+  const next = document.getElementById(id);
+  next.classList.add('active');
+  next.style.animation = direction === 'left' ? 'fadeSlideUp 0.5s ease' :
+                        direction === 'zoom' ? 'zoomIn 0.5s ease' : 'fadeSlideUp 0.5s ease';
+  // Update chapter background
+  document.querySelectorAll('.screen').forEach(s => {
+    s.classList.remove('bg-ch1','bg-ch2','bg-ch3');
+  });
+  if (GS.chapterBgClass) next.classList.add(GS.chapterBgClass);
+  // Update chapter dots
+  updateChapterDots();
+  // Update affection meter
+  updateAffectionMeter();
+}
+
+async function transitionTo(toId, effect = 'fade') {
+  const overlay = $('#overlay-transition');
+  overlay.classList.add('active');
+  await sleep(350);
+  await showScreen(toId, effect);
+  await sleep(200);
+  overlay.classList.remove('active');
+}
+
+function updateChapterDots() {
+  document.querySelectorAll('#chapter-indicator .dot').forEach(d => {
+    const ch = parseInt(d.dataset.ch);
+    d.classList.remove('completed', 'current');
+    if (ch < GS.chapter) d.classList.add('completed');
+    if (ch === GS.chapter) d.classList.add('current');
+  });
+}
+
+function updateAffectionMeter() {
+  const pct = clamp(GS.affectionScore / 120, 0, 1);
+  const y = 35 - (pct * 35);
+  const fill = $('#affection-fill');
+  if (fill) fill.setAttribute('y', y);
+}
+
+// ============================================================
+// SECTION 5: TYPEWRITER EFFECT
+// ============================================================
+function clearTypewriter() {
+  if (GS.typewriterInterval) { clearInterval(GS.typewriterInterval); GS.typewriterInterval = null; }
+}
+
+function typewrite(element, text, speed, onComplete) {
+  clearTypewriter();
+  element.textContent = '';
+  let i = 0;
+  const spd = speed || GS.textSpeed;
+  GS.typewriterInterval = setInterval(() => {
+    if (i < text.length) {
+      element.textContent += text[i];
+      i++;
+    } else {
+      clearTypewriter();
+      if (onComplete) onComplete();
+    }
+  }, spd);
+}
+
+function skipTypewriter() {
+  if (GS.typewriterInterval) {
+    clearTypewriter();
+    GS.typewriterInterval = null;
+    // Complete the text immediately
+    const el = $('#dialogue-text');
+    if (el && GS.currentDialogueNode) {
+      el.textContent = GS.currentDialogueNode.text;
+    }
+    // Show choices if available
+    if (GS.currentDialogueNode && GS.currentDialogueNode.choices) {
+      showChoices(GS.currentDialogueNode.choices);
+      $('#dialogue-hint').style.display = 'none';
+    }
+  }
+}
+
+// ============================================================
+// SECTION 6: STORY DATA
+// ============================================================
+const STORY = {
+  prologue: [
+    { text: '在浩瀚宇宙的某个角落...' },
+    { text: '有一颗被称为"心动星球"的神秘小行星。' },
+    { text: '传说，只有心意相通的双人搭档，才能抵达那里。' },
+    { text: '在那里，每一颗星星都会聆听你的心跳，每一片花瓣都会回应你的微笑。' },
+    { text: '而今天，两束来自不同方向的星光，正在向这颗星球靠近...' },
+    { text: '一段关于勇气、默契、与心动的旅程，即将开始。' },
+    { text: '✨ 准备好了吗？你的搭档正在等你。' },
+  ],
+  chapters: {
+    1: {
+      title: '心动森林',
+      subtitle: 'Heartbeat Forest',
+      icon: '🌿',
+      bg: 'bg-ch1',
+      description: '穿过迷雾森林，寻找彼此的心跳声...',
+      dialogues: [
+        { speaker: 'narrator', text: '你们降落在一片散发着微光的森林中。空气中弥漫着淡淡的花香，远处传来轻柔的风铃声。', char: null },
+        { speaker: 'narrator', text: '森林中的萤火虫在你们身边飞舞，它们的光芒似乎在指引着某个方向。', char: null },
+        { speaker: 'playerA', text: '好美的地方啊...这些萤火虫好像在跟我们打招呼呢！', char: 'a' },
+        { speaker: 'playerB', text: '是啊，而且你有没有感觉到，它们闪烁的节奏，好像心跳一样？', char: 'b', choices: [
+          { text: '真的耶！扑通扑通的，好神奇~', next: 1, affection: 8 },
+          { text: '嗯，但我更在意前面那条发光的小路通向哪里', next: 1, affection: 5 },
+          { text: '（害羞地低头）...你也感觉到了吗？', next: 1, affection: 10 },
+        ]},
+        { speaker: 'playerA', text: '快看！前面有一片空地，好像有什么在等着我们！', char: 'a' },
+        { speaker: 'narrator', text: '你们沿着萤火虫照亮的路径，来到了森林中央的一片空地。空地上有一颗巨大的古树，树冠上挂满了闪烁的心形果实。', char: null },
+        { speaker: 'narrator', text: '古树的树干上浮现出一段文字："只有心跳同步的两人，才能唤醒我的力量。"', char: null },
+      ],
+      outro: { title: '心动森林 · 通关', text: '古树绽放出漫天的花瓣，为你们打开通往星河的道路。你们相视一笑，手牵着手，走向了下一个冒险。', icon: '🌳' }
+    },
+    2: {
+      title: '暧昧星河',
+      subtitle: 'Ambiguous Star River',
+      icon: '🌌',
+      bg: 'bg-ch2',
+      description: '穿越璀璨星河，在星光的见证下感受彼此的默契...',
+      dialogues: [
+        { speaker: 'narrator', text: '穿过森林的边界，你们来到了一条由星光组成的河流边。无数星星在水面上漂浮，倒映着整片银河。', char: null },
+        { speaker: 'narrator', text: '一条由星星铺成的小桥横跨在星河之上，但有些地方的星星黯淡无光，需要有人重新点亮它们。', char: null },
+        { speaker: 'playerB', text: '好美...但这些暗淡的星星，好像在等待着什么？', char: 'b' },
+        { speaker: 'playerA', text: '也许它们在等我们？要一起点亮它们吗？', char: 'a', choices: [
+          { text: '当然！我们一起，一颗一颗点亮它们！', next: 1, affection: 10 },
+          { text: '挑战一下，看谁点亮的星星更多？', next: 1, affection: 6 },
+          { text: '（轻声）只要和你在一起，做什么都可以...', next: 1, affection: 12 },
+        ]},
+        { speaker: 'narrator', text: '星河之上，一个古老星座的守护者出现了。它说，只有在星空中找到彼此印记的两人，才能获得穿越星河的力量。', char: null },
+      ],
+      outro: { title: '暧昧星河 · 通关', text: '星河上所有星星都被点亮，整条河流变成了璀璨的光带。在星光的最深处，一扇通往秘境的门缓缓打开。', icon: '✨' }
+    },
+    3: {
+      title: '专属秘境',
+      subtitle: 'Exclusive Secret Realm',
+      icon: '💎',
+      bg: 'bg-ch3',
+      description: '抵达心动星球的核心，解锁属于你们的专属结局...',
+      dialogues: [
+        { speaker: 'narrator', text: '穿过星河之门，你们终于来到了心动星球的核心——专属秘境。这里的一切都散发着温暖的光芒。', char: null },
+        { speaker: 'narrator', text: '秘境的中央，漂浮着一颗巨大的心形水晶。它是这颗星球的"心"，记录着所有曾经抵达这里的恋人的故事。', char: null },
+        { speaker: 'playerA', text: '我们真的到了...这里就是心动星球的心！', char: 'a' },
+        { speaker: 'playerB', text: '嗯，而且我能感觉到，这颗心在等待着我们完成最后的考验。', char: 'b', choices: [
+          { text: '无论什么考验，我们一起面对！', next: 1, affection: 10 },
+          { text: '经历了这么多，我们已经是最默契的搭档了！', next: 1, affection: 8 },
+          { text: '（握住对方的手）能和你一起走到这里，真好...', next: 1, affection: 15 },
+        ]},
+        { speaker: 'narrator', text: '心形水晶发出柔和的光芒，它需要最后的验证——只有心灵完全契合的两人，才能真正唤醒它。', char: null },
+      ],
+      outro: { title: '专属秘境 · 通关', text: '水晶绽放出前所未有的光芒，整个秘境都在为你们而闪耀。心动星球终于等到了它的新主人。', icon: '💖' }
+    }
+  }
+};
+
+// ============================================================
+// SECTION 7: TASK DEFINITIONS
+// ============================================================
+const TASKS = {
+  'ch1_t1': {
+    id: 'ch1_t1', type: 'rhythm_sync',
+    title: '心跳同步', icon: '💓',
+    desc: '古树需要验证你们的心跳是否合拍。一个人先跟随萤火虫的节奏点击，另一个人复刻这份心跳旋律。',
+    playerAInst: '跟随萤火虫的闪烁节奏，依次点击发光的光球！',
+    playerBInst: '记住搭档的节奏，在正确的时机复刻一模一样的节拍！',
+    timeLimit: 18,
+    scoring: { maxScore: 100, passThreshold: 55, starThresholds: [55, 75, 90] },
+    sweetPunishment: { title: '心跳乱了节拍~', desc: '虽然节奏没有完全对上，但这青涩的慌乱也是心动的证明呢！快给对方一个甜蜜的拥抱吧~ 💕', icon: '😊' },
+    reward: { title: '心跳完美共鸣！', desc: '你们的心跳完美同步！古树被你们的默契打动，绽放出了最美的光芒！', icon: '💖' },
+    beatCount: 6, beatInterval: 1000
+  },
+  'ch1_t2': {
+    id: 'ch1_t2', type: 'choice_alignment',
+    title: '心动默契', icon: '💭',
+    desc: '面对同一个浪漫的场景，你们能否做出相同的选择？心意相通，才能继续前进。',
+    playerAInst: '阅读以下场景，选择一个你真心喜欢的答案',
+    playerBInst: '猜猜你的搭档选了哪个答案？看看你们是否心有灵犀！',
+    timeLimit: 20,
+    scoring: { maxScore: 100, passThreshold: 60, starThresholds: [60, 80, 100] },
+    sweetPunishment: { title: '还需要更多了解~', desc: '看来你们还需要更多的时间去了解彼此的心意呢。不过没关系，探索对方的过程本身就是最甜蜜的事~ 💝', icon: '🤗' },
+    reward: { title: '心有灵犀！', desc: '你们的选择完美匹配！这份默契，是专属于你们的浪漫密码~', icon: '🎯' },
+    scenario: '在心动森林中，你们发现了一棵会发光的许愿树。树下有一张纸条写着："许下心愿，它就会实现。"你们会...',
+    choices: [
+      { text: '一起闭上眼睛，默默许下同一个愿望', compatible: [0] },
+      { text: '各自写下心愿，然后交换着看', compatible: [1] },
+      { text: '手牵着手，对着大树说出愿望', compatible: [2] },
+      { text: '画一个爱心在树干上，用行动表达心意', compatible: [3] },
+    ]
+  },
+  'ch2_t1': {
+    id: 'ch2_t1', type: 'memory_pattern',
+    title: '星座记忆', icon: '⭐',
+    desc: '守护者将展示一组星星的亮起顺序，第一位玩家记住它，第二位玩家复现它。',
+    playerAInst: '仔细观察星星的亮起顺序，尽可能记住它们！（可重播2次）',
+    playerBInst: '按照搭档记住的顺序，依次点击星星来复现星座！',
+    timeLimit: 25,
+    scoring: { maxScore: 100, passThreshold: 60, starThresholds: [60, 80, 95] },
+    sweetPunishment: { title: '星座画歪了~', desc: '虽然星座的形状有点特别，但谁说最美的星座一定要完美呢？用心画下的每一笔，都是爱~ ⭐', icon: '😄' },
+    reward: { title: '星座完美复现！', desc: '你们复现了守护者的星座！星河为你们开辟了全新的航路~', icon: '🌟' },
+    gridSize: 4, seqLength: 5
+  },
+  'ch2_t2': {
+    id: 'ch2_t2', type: 'path_trace',
+    title: '心迹描绘', icon: '🎨',
+    desc: '用指尖在星河中画下一颗心。第一位玩家画，第二位玩家描摹。',
+    playerAInst: '在画布上自由画下你心中的形状（爱心、星星、或任何代表你们的心意）',
+    playerBInst: '沿着搭档留下的轨迹，用心描摹同样的图案！',
+    timeLimit: 22,
+    scoring: { maxScore: 100, passThreshold: 55, starThresholds: [55, 75, 90] },
+    sweetPunishment: { title: '画出了独一无二的艺术品~', desc: '虽然两条线没有完全重合，但你们的"抽象派合作艺术"绝对是世间仅有！🎨', icon: '🖼️' },
+    reward: { title: '心有灵犀，笔笔相印！', desc: '你们的笔迹完美重合！这幅"双人联名"的画作将永远留在星河之中~', icon: '🖌️' }
+  },
+  'ch3_t1': {
+    id: 'ch3_t1', type: 'quick_time',
+    title: '守护之心', icon: '⚡',
+    desc: '心形水晶需要你们的守护！快速交替点击，抵御黑暗，守护你们的光芒。',
+    playerAInst: '当粉色光球出现时立即点击！轮到你了！',
+    playerBInst: '当蓝色光球出现时立即点击！轮到你了！',
+    timeLimit: 20,
+    scoring: { maxScore: 100, passThreshold: 55, starThresholds: [55, 75, 90] },
+    sweetPunishment: { title: '守护力场稍有波动~', desc: '虽然有些手忙脚乱，但你们一起守护了彼此，这才是最重要的！🛡️', icon: '💪' },
+    reward: { title: '完美守护！', desc: '你们的反应如同闪电，水晶的保护罩坚不可摧！', icon: '🛡️' },
+    promptCount: 10
+  },
+  'ch3_t2': {
+    id: 'ch3_t2', type: 'dialogue_complete',
+    title: '心有灵犀', icon: '💬',
+    desc: '给出一句未完成的情话，第一位玩家选择自己最喜欢的结尾，第二位玩家猜对方的偏好。',
+    playerAInst: '阅读以下未完成的句子，按你的喜好给四个选项排序（拖拽或点击排序）',
+    playerBInst: '猜猜你的搭档最可能选择哪个结尾？',
+    timeLimit: 22,
+    scoring: { maxScore: 100, passThreshold: 60, starThresholds: [60, 80, 100] },
+    sweetPunishment: { title: '猜错了也没关系~', desc: '每个人心中都有不同的浪漫，重要的不是猜对，而是愿意用心去猜~ 💌', icon: '😌' },
+    reward: { title: '你们的心意完全相通！', desc: '你精准地猜中了对方心中最浪漫的那个答案！这是只属于你们的暗号~', icon: '🔮' },
+    stem: '如果星星会说话，它们一定会告诉你...',
+    completions: [
+      '你是我在宇宙中最美的意外',
+      '在遇到你之前，我不知道心跳可以这么快',
+      '和你在一起的每一秒，都是我的专属浪漫',
+      '我愿意陪你走到宇宙的尽头'
+    ]
+  },
+  'ch3_t3': {
+    id: 'ch3_t3', type: 'final_boss',
+    title: '永恒之约', icon: '💍',
+    desc: '最终考验——你们将交替完成一系列迷你挑战，每一位都需要在前一位的基础上继续前进。',
+    playerAInst: '完成你的回合——快速反应+选择+节奏，三项合一！',
+    playerBInst: '在你的回合接力——完成剩下三项，与搭档共创完美答卷！',
+    timeLimit: 30,
+    scoring: { maxScore: 100, passThreshold: 65, starThresholds: [65, 80, 95] },
+    sweetPunishment: { title: '差一点点就完美了~', desc: '但谁说一定要完美呢？一起经历的所有小波折，都是最珍贵的回忆~ 💕', icon: '🥰' },
+    reward: { title: '永恒之约，达成！', desc: '你们的羁绊已经超越了所有考验！心动星球，永远属于你们！💍✨', icon: '💒' }
+  }
+};
+
+// Chapter task sequence
+const CHAPTER_TASKS = {
+  1: ['ch1_t1', 'ch1_t2'],
+  2: ['ch2_t1', 'ch2_t2'],
+  3: ['ch3_t1', 'ch3_t2', 'ch3_t3']
+};
+
+// ============================================================
+// SECTION 8: GAME FLOW - TITLE & SETUP
+// ============================================================
+async function handleStartGame() {
+  GS.playerA = { name: '', avatar: 0 };
+  GS.playerB = { name: '', avatar: 0 };
+  GS.chapter = 1;
+  GS.chapterTaskIndex = 0;
+  GS.chapterDialogueIndex = 0;
+  GS.affectionScore = 50;
+  GS.taskScores = [];
+  GS.totalStars = 0;
+  GS.tasksPassed = 0;
+  GS.unlockedNodes = new Set();
+  GS.dialogueHistory = [];
+  GS.chapterBgClass = 'bg-ch1';
+  particles.setTheme('hearts');
+  await transitionTo('screen-name-input');
+  setupNameInput('A');
+}
+
+function setupNameInput(player) {
+  GS.activePlayer = player;
+  const label = player === 'A' ? `${player === 'A' ? '第一位' : '第二位'}冒险者` : '';
+  $('#name-input-label').textContent = `请输入${player === 'A' ? '行动者' : '回应者'}的名字`;
+  $('#name-input-hint').textContent = player === 'A' ? '这位伙伴将执行行动任务 ✨' : '这位伙伴将执行回应任务 💫';
+  $('#name-input-field').value = '';
+  $('#name-input-field').focus();
+}
+
+function handleNameConfirm() {
+  const val = $('#name-input-field').value.trim();
+  if (!val) { $('#name-input-field').style.borderColor = '#ff4444'; setTimeout(() => $('#name-input-field').style.borderColor = '', 1500); return; }
+  if (GS.activePlayer === 'A') {
+    GS.playerA.name = val;
+    setupNameInput('B');
+  } else {
+    GS.playerB.name = val;
+    handleNamesComplete();
+  }
+}
+
+// name-input-field listener set up in init()
+
+async function handleNamesComplete() {
+  $('#role-a-name').textContent = GS.playerA.name + ' · 行动者';
+  $('#role-b-name').textContent = GS.playerB.name + ' · 回应者';
+  await transitionTo('screen-role-intro', 'zoom');
+}
+
+async function handleRoleConfirm() {
+  await transitionTo('screen-prologue');
+  playPrologue();
+}
+
+function handleContinue() {
+  const saved = sessionStorage.getItem('heartbeat_planet_save');
+  if (!saved) { alert('没有找到存档，开始新的冒险吧！✨'); return; }
+  try {
+    const data = JSON.parse(saved);
+    GS.playerA = data.playerA;
+    GS.playerB = data.playerB;
+    GS.chapter = data.chapter;
+    GS.chapterTaskIndex = data.chapterTaskIndex || 0;
+    GS.chapterDialogueIndex = data.chapterDialogueIndex || 0;
+    GS.affectionScore = data.affectionScore;
+    GS.taskScores = data.taskScores || [];
+    GS.totalStars = data.totalStars || 0;
+    GS.tasksPassed = data.tasksPassed || 0;
+    GS.unlockedNodes = new Set(data.unlockedNodes || []);
+    GS.chapterBgClass = data.chapterBgClass || 'bg-ch1';
+    particles.setTheme(data.particleTheme || 'hearts');
+    setChapterBg();
+    startChapterDialogue();
+  } catch(e) {
+    alert('存档读取失败，开始新的冒险吧！✨');
+  }
+}
+
+function saveProgress() {
+  sessionStorage.setItem('heartbeat_planet_save', JSON.stringify({
+    playerA: GS.playerA, playerB: GS.playerB,
+    chapter: GS.chapter,
+    chapterTaskIndex: GS.chapterTaskIndex,
+    chapterDialogueIndex: GS.chapterDialogueIndex,
+    affectionScore: GS.affectionScore,
+    taskScores: GS.taskScores,
+    totalStars: GS.totalStars,
+    tasksPassed: GS.tasksPassed,
+    unlockedNodes: [...GS.unlockedNodes],
+    chapterBgClass: GS.chapterBgClass,
+    particleTheme: GS.particleTheme
+  }));
+}
+
+// ============================================================
+// SECTION 9: PROLOGUE
+// ============================================================
+async function playPrologue() {
+  const container = $('#prologue-content');
+  container.innerHTML = '';
+  for (const node of STORY.prologue) {
+    const p = document.createElement('p');
+    p.style.cssText = 'margin-bottom:16px;opacity:0;transform:translateY(20px);transition:all 0.5s ease';
+    container.appendChild(p);
+    await sleep(200);
+    p.style.opacity = '1';
+    p.style.transform = 'translateY(0)';
+    await typewritePromise(p, node.text, 40);
+    await sleep(600);
+  }
+  await sleep(800);
+  // Fade out and move to chapter 1
+  container.style.opacity = '0';
+  container.style.transition = 'opacity 0.8s ease';
+  await sleep(800);
+  startChapter(1);
+}
+
+function typewritePromise(element, text, speed) {
+  return new Promise(resolve => {
+    element.textContent = '';
+    let i = 0;
+    const spd = speed || GS.textSpeed;
+    const iv = setInterval(() => {
+      if (i < text.length) {
+        element.textContent += text[i];
+        i++;
+      } else {
+        clearInterval(iv);
+        resolve();
+      }
+    }, spd);
+  });
+}
+
+// ============================================================
+// SECTION 10: CHAPTER MANAGEMENT
+// ============================================================
+function setChapterBg() {
+  switch (GS.chapter) {
+    case 1: GS.chapterBgClass = 'bg-ch1'; GS.particleTheme = 'fireflies'; break;
+    case 2: GS.chapterBgClass = 'bg-ch2'; GS.particleTheme = 'stars'; break;
+    case 3: GS.chapterBgClass = 'bg-ch3'; GS.particleTheme = 'magic'; break;
+  }
+  particles.setTheme(GS.particleTheme);
+}
+
+async function startChapter(ch) {
+  GS.chapter = ch;
+  GS.chapterTaskIndex = 0;
+  GS.chapterDialogueIndex = 0;
+  setChapterBg();
+  saveProgress();
+  await showChapterIntro();
+}
+
+async function showChapterIntro() {
+  const ch = STORY.chapters[GS.chapter];
+  $('#chapter-intro-content').innerHTML = `
+    <div class="chapter-decoration">${ch.icon}</div>
+    <div class="chapter-number">第${['','一','二','三'][GS.chapter]}章</div>
+    <div class="chapter-title">${ch.title}</div>
+    <div class="chapter-subtitle">${ch.subtitle}</div>
+    <p style="font-size:14px;color:var(--text-dim);line-height:1.8">${ch.description}</p>
+  `;
+  GS.chapterBgClass = ch.bg;
+  await transitionTo('screen-chapter-intro', 'zoom');
+  await sleep(2500);
+  startChapterDialogue();
+}
+
+function startChapterDialogue() {
+  const ch = STORY.chapters[GS.chapter];
+  GS.dialogueQueue = [...ch.dialogues];
+  GS.chapterDialogueIndex = 0;
+  advanceDialogue();
+}
+
+// ============================================================
+// SECTION 11: DIALOGUE SYSTEM
+// ============================================================
+async function advanceDialogue() {
+  const ch = STORY.chapters[GS.chapter];
+  if (GS.chapterDialogueIndex >= GS.dialogueQueue.length) {
+    // Dialogue done, start task
+    startNextTask();
+    return;
+  }
+  const node = GS.dialogueQueue[GS.chapterDialogueIndex];
+  GS.currentDialogueNode = node;
+  await transitionTo('screen-dialogue', 'fade');
+  renderDialogueNode(node);
+}
+
+function renderDialogueNode(node) {
+  // Update character avatars
+  const charA = $('#char-a');
+  const charB = $('#char-b');
+  charA.classList.remove('speaking');
+  charB.classList.remove('speaking');
+  $('#char-a-name').textContent = GS.playerA.name;
+  $('#char-b-name').textContent = GS.playerB.name;
+
+  // Highlight speaking character
+  if (node.char === 'a') charA.classList.add('speaking');
+  if (node.char === 'b') charB.classList.add('speaking');
+
+  // Speaker label
+  const speakerLabels = {
+    'narrator': '📖 旁白',
+    'playerA': `💗 ${GS.playerA.name}`,
+    'playerB': `💙 ${GS.playerB.name}`
+  };
+  $('#dialogue-speaker').textContent = speakerLabels[node.speaker] || node.speaker;
+
+  // Typewriter
+  $('#dialogue-choices').innerHTML = '';
+  $('#dialogue-choices').style.display = 'none';
+  $('#dialogue-hint').style.display = 'block';
+  typewrite($('#dialogue-text'), node.text, GS.textSpeed, () => {
+    if (node.choices) {
+      showChoices(node.choices);
+      $('#dialogue-hint').style.display = 'none';
+    }
+  });
+}
+
+function showChoices(choices) {
+  const container = $('#dialogue-choices');
+  container.innerHTML = '';
+  container.style.display = 'flex';
+  choices.forEach((c, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.textContent = c.text;
+    btn.addEventListener('click', () => selectChoice(i, c));
+    container.appendChild(btn);
+  });
+}
+
+async function selectChoice(index, choice) {
+  GS.affectionScore += choice.affection || 0;
+  GS.affectionScore = clamp(GS.affectionScore, 0, 120);
+  GS.dialogueHistory.push({ nodeIndex: GS.chapterDialogueIndex, choiceIndex: index });
+  updateAffectionMeter();
+  $('#dialogue-choices').innerHTML = '';
+  $('#dialogue-choices').style.display = 'none';
+  $('#dialogue-hint').style.display = 'block';
+  GS.chapterDialogueIndex++;
+  saveProgress();
+  await sleep(300);
+  advanceDialogue();
+}
+
+// Dialogue click handler set up in init()
+
+// ============================================================
+// SECTION 12: TASK SYSTEM - DISPATCH
+// ============================================================
+function startNextTask() {
+  const taskIds = CHAPTER_TASKS[GS.chapter];
+  if (GS.chapterTaskIndex >= taskIds.length) {
+    // Chapter complete
+    showChapterOutro();
+    return;
+  }
+  const taskId = taskIds[GS.chapterTaskIndex];
+  GS.taskConfig = TASKS[taskId];
+  GS.taskPhase = 'A';
+  GS.taskPhaseData = {};
+  GS.taskScore = 0;
+  showTaskIntro();
+}
+
+async function showTaskIntro() {
+  const cfg = GS.taskConfig;
+  $('#task-intro-content').innerHTML = `
+    <div class="task-intro-icon">${cfg.icon}</div>
+    <div class="task-intro-title">${cfg.title}</div>
+    <div class="task-intro-desc">${cfg.desc}</div>
+    <div class="task-intro-roles">
+      <div class="task-intro-role">
+        <div class="role-label">💗 ${GS.playerA.name}（行动者）</div>
+        <div class="role-task">${cfg.playerAInst}</div>
+      </div>
+      <div class="task-intro-role">
+        <div class="role-label">💙 ${GS.playerB.name}（回应者）</div>
+        <div class="role-task">${cfg.playerBInst}</div>
+      </div>
+    </div>
+  `;
+  await transitionTo('screen-task-intro', 'fade');
+}
+
+async function handleTaskStart() {
+  GS.current = 'TASK_PLAYER_A';
+  GS.taskPhase = 'A';
+  await showScreen('screen-task-game');
+  setupTaskForPlayer('A');
+}
+
+async function setupTaskForPlayer(player) {
+  GS.taskPhase = player;
+  const cfg = GS.taskConfig;
+  const content = $('#task-game-content');
+  content.innerHTML = '';
+
+  // Update player badge
+  const badge = $('#task-player-badge');
+  if (player === 'A') {
+    badge.textContent = `💗 ${GS.playerA.name} · 行动者`;
+    badge.className = 'task-player-badge player-a';
+    $('#player-turn-indicator').className = 'turn-a';
+    $('#turn-label').textContent = `${GS.playerA.name}的回合`;
+  } else {
+    badge.textContent = `💙 ${GS.playerB.name} · 回应者`;
+    badge.className = 'task-player-badge player-b';
+    $('#player-turn-indicator').className = 'turn-b';
+    $('#turn-label').textContent = `${GS.playerB.name}的回合`;
+  }
+
+  // Instruction
+  const inst = document.createElement('p');
+  inst.className = 'task-instruction';
+  inst.textContent = player === 'A' ? cfg.playerAInst : cfg.playerBInst;
+  content.appendChild(inst);
+
+  // Setup based on task type
+  switch (cfg.type) {
+    case 'rhythm_sync': setupRhythmSync(player); break;
+    case 'choice_alignment': setupChoiceAlignment(player); break;
+    case 'memory_pattern': setupMemoryPattern(player); break;
+    case 'path_trace': setupPathTrace(player); break;
+    case 'quick_time': setupQuickTime(player); break;
+    case 'dialogue_complete': setupDialogueComplete(player); break;
+    case 'final_boss': setupFinalBoss(player); break;
+  }
+
+  // Start timer
+  startTaskTimer(cfg.timeLimit);
+}
+
+function startTaskTimer(seconds) {
+  GS.taskTimeLeft = seconds;
+  const timerEl = $('#task-timer');
+  timerEl.textContent = seconds + 's';
+  timerEl.classList.remove('urgent');
+  clearInterval(GS.taskTimerInterval);
+  GS.taskTimerInterval = setInterval(() => {
+    GS.taskTimeLeft--;
+    timerEl.textContent = GS.taskTimeLeft + 's';
+    if (GS.taskTimeLeft <= 5) timerEl.classList.add('urgent');
+    if (GS.taskTimeLeft <= 0) {
+      clearInterval(GS.taskTimerInterval);
+      handleTaskPhaseComplete();
+    }
+  }, 1000);
+}
+
+// ============================================================
+// SECTION 13: TASK TYPE - RHYTHM SYNC
+// ============================================================
+function setupRhythmSync(player) {
+  const cfg = GS.taskConfig;
+  const content = $('#task-game-content');
+
+  const orbsContainer = document.createElement('div');
+  orbsContainer.className = 'rhythm-orbs';
+  content.appendChild(orbsContainer);
+
+  for (let i = 0; i < cfg.beatCount; i++) {
+    const orb = document.createElement('div');
+    orb.className = 'rhythm-orb';
+    orb.textContent = '💡';
+    orb.dataset.index = i;
+    orbsContainer.appendChild(orb);
+  }
+
+  if (player === 'A') {
+    // Player A: Orbs light up in sequence, A must tap each one
+    GS.taskPhaseData.aBeatTimes = [];
+    GS.taskPhaseData.currentBeat = 0;
+    const orbs = orbsContainer.querySelectorAll('.rhythm-orb');
+    let beatTime = Date.now();
+
+    function lightOrb(index) {
+      if (index >= cfg.beatCount) {
+        // All beats done
+        setTimeout(() => handleTaskPhaseComplete(), 800);
+        return;
+      }
+      orbs.forEach(o => { o.classList.remove('active'); o.classList.add('ghost'); });
+      orbs[index].classList.remove('ghost');
+      orbs[index].classList.add('active');
+      beatTime = Date.now();
+      orbs[index].dataset.beatTime = beatTime;
+      GS.taskPhaseData.currentBeat = index;
+    }
+
+    orbs.forEach(orb => {
+      orb.addEventListener('click', () => {
+        const idx = parseInt(orb.dataset.index);
+        if (idx === GS.taskPhaseData.currentBeat && orb.classList.contains('active')) {
+          const tapTime = Date.now();
+          const beatStart = parseInt(orb.dataset.beatTime) || tapTime;
+          GS.taskPhaseData.aBeatTimes.push({ index: idx, delta: tapTime - beatStart, time: tapTime });
+          orb.classList.remove('active');
+          orb.classList.add('tapped');
+          GS.taskPhaseData.currentBeat++;
+          if (GS.taskPhaseData.currentBeat < cfg.beatCount) {
+            setTimeout(() => lightOrb(GS.taskPhaseData.currentBeat), 400);
+          } else {
+            setTimeout(() => handleTaskPhaseComplete(), 800);
+          }
+        }
+      });
+    });
+
+    // Start first beat
+    setTimeout(() => lightOrb(0), 600);
+  } else {
+    // Player B: See ghost of A's timing, must replicate
+    GS.taskPhaseData.bBeatTimes = [];
+    GS.taskPhaseData.currentBeatB = 0;
+    const aBeats = GS.taskPhaseData.aBeatTimes || [];
+    const orbs = orbsContainer.querySelectorAll('.rhythm-orb');
+
+    // Show ghost hints at A's timing
+    const ghostContainer = document.createElement('p');
+    ghostContainer.style.cssText = 'font-size:12px;color:var(--text-dim);text-align:center;margin-top:8px';
+    ghostContainer.textContent = '💡 提示：光球会短暂发出粉色微光，那是搭档的节奏提示';
+    content.appendChild(ghostContainer);
+
+    let beatIdx = 0;
+    function showGhostHint() {
+      if (beatIdx >= aBeats.length) return;
+      orbs.forEach(o => { o.classList.remove('active', 'tapped'); o.classList.add('ghost'); });
+      const targetOrb = orbs[aBeats[beatIdx].index];
+      if (targetOrb) {
+        targetOrb.classList.remove('ghost');
+        targetOrb.classList.add('active');
+        targetOrb.style.animation = 'heartbeatPulse 0.6s ease-in-out 2';
+        setTimeout(() => {
+          targetOrb.classList.remove('active');
+          targetOrb.classList.add('ghost');
+          targetOrb.style.animation = '';
+          beatIdx++;
+          if (beatIdx < aBeats.length) setTimeout(showGhostHint, 800);
+        }, 600);
+      }
+    }
+    setTimeout(showGhostHint, 800);
+
+    orbs.forEach(orb => {
+      orb.addEventListener('click', () => {
+        if (orb.classList.contains('tapped')) return;
+        orb.classList.add('tapped');
+        GS.taskPhaseData.bBeatTimes.push({ index: parseInt(orb.dataset.index), time: Date.now() });
+        GS.taskPhaseData.currentBeatB++;
+        if (GS.taskPhaseData.currentBeatB >= cfg.beatCount) {
+          setTimeout(() => handleTaskPhaseComplete(), 600);
+        }
+      });
+    });
+  }
+}
+
+// ============================================================
+// SECTION 14: TASK TYPE - CHOICE ALIGNMENT
+// ============================================================
+function setupChoiceAlignment(player) {
+  const cfg = GS.taskConfig;
+  const content = $('#task-game-content');
+
+  const scenario = document.createElement('p');
+  scenario.style.cssText = 'font-size:15px;line-height:1.8;text-align:center;max-width:380px;margin-bottom:16px;padding:16px;border-radius:var(--radius);background:rgba(255,255,255,0.03)';
+  scenario.textContent = '📜 ' + cfg.scenario;
+  content.appendChild(scenario);
+
+  const cardsContainer = document.createElement('div');
+  cardsContainer.className = 'choice-cards';
+  content.appendChild(cardsContainer);
+
+  if (player === 'A') {
+    cfg.choices.forEach((c, i) => {
+      const card = document.createElement('div');
+      card.className = 'choice-card';
+      card.textContent = c.text;
+      card.addEventListener('click', () => {
+        cardsContainer.querySelectorAll('.choice-card').forEach(c => c.classList.remove('selected'));
+        card.classList.add('selected');
+        GS.taskPhaseData.aChoice = i;
+        setTimeout(() => handleTaskPhaseComplete(), 400);
+      });
+      cardsContainer.appendChild(card);
+    });
+  } else {
+    // Player B: same cards but guessing
+    const shuffledChoices = shuffle(cfg.choices.map((c, i) => ({ ...c, originalIndex: i })));
+    shuffledChoices.forEach((c, i) => {
+      const card = document.createElement('div');
+      card.className = 'choice-card';
+      card.textContent = c.text;
+      card.addEventListener('click', () => {
+        cardsContainer.querySelectorAll('.choice-card').forEach(c => c.classList.remove('selected'));
+        card.classList.add('selected');
+        GS.taskPhaseData.bChoice = c.originalIndex;
+        setTimeout(() => handleTaskPhaseComplete(), 400);
+      });
+      cardsContainer.appendChild(card);
+    });
+  }
+}
+
+// ============================================================
+// SECTION 15: TASK TYPE - MEMORY PATTERN
+// ============================================================
+function setupMemoryPattern(player) {
+  const cfg = GS.taskConfig;
+  const content = $('#task-game-content');
+
+  const grid = document.createElement('div');
+  grid.className = 'memory-grid';
+  content.appendChild(grid);
+
+  const gs = cfg.gridSize;
+  for (let r = 0; r < gs; r++) {
+    for (let c = 0; c < gs; c++) {
+      const cell = document.createElement('div');
+      cell.className = 'memory-cell';
+      cell.textContent = '✦';
+      cell.style.opacity = '0.3';
+      cell.dataset.row = r;
+      cell.dataset.col = c;
+      grid.appendChild(cell);
+    }
+  }
+
+  if (player === 'A') {
+    // Generate and show sequence
+    if (!GS.taskPhaseData.sequence) {
+      const seq = [];
+      const used = new Set();
+      while (seq.length < cfg.seqLength) {
+        const r = randInt(0, gs - 1), c = randInt(0, gs - 1);
+        const key = `${r},${c}`;
+        if (!used.has(key)) { used.add(key); seq.push([r, c]); }
+      }
+      GS.taskPhaseData.sequence = seq;
+    }
+
+    let replayCount = 0;
+    const maxReplays = 2;
+
+    function playSequence() {
+      const cells = grid.querySelectorAll('.memory-cell');
+      cells.forEach(c => { c.classList.remove('lit'); c.style.opacity = '0.3'; });
+      GS.taskPhaseData.sequence.forEach(([r, c], i) => {
+        setTimeout(() => {
+          const cell = grid.querySelector(`[data-row="${r}"][data-col="${c}"]`);
+          if (cell) { cell.classList.add('lit'); cell.style.opacity = '1'; }
+          setTimeout(() => {
+            if (cell) { cell.classList.remove('lit'); cell.style.opacity = '0.3'; }
+          }, 600);
+        }, i * 900);
+      });
+    }
+
+    setTimeout(playSequence, 500);
+
+    const replayBtn = document.createElement('button');
+    replayBtn.className = 'btn-secondary';
+    replayBtn.style.marginTop = '16px';
+    replayBtn.textContent = '🔄 重播';
+    replayBtn.addEventListener('click', () => {
+      if (replayCount < maxReplays) {
+        replayCount++;
+        playSequence();
+        replayBtn.textContent = `🔄 重播 (${maxReplays - replayCount}次)`;
+      }
+      if (replayCount >= maxReplays) replayBtn.style.opacity = '0.4';
+    });
+    content.appendChild(replayBtn);
+
+    const readyBtn = document.createElement('button');
+    readyBtn.className = 'btn-primary';
+    readyBtn.style.marginTop = '12px';
+    readyBtn.textContent = '我记住了 ✨';
+    readyBtn.addEventListener('click', () => handleTaskPhaseComplete());
+    content.appendChild(readyBtn);
+  } else {
+    // Player B: reconstruct
+    GS.taskPhaseData.bSequence = [];
+    const cells = grid.querySelectorAll('.memory-cell');
+    cells.forEach(cell => {
+      cell.style.cursor = 'pointer';
+      cell.addEventListener('click', () => {
+        const r = parseInt(cell.dataset.row), c = parseInt(cell.dataset.col);
+        cell.classList.add('selected-cell');
+        cell.style.opacity = '1';
+        GS.taskPhaseData.bSequence.push([r, c]);
+        if (GS.taskPhaseData.bSequence.length >= cfg.seqLength) {
+          setTimeout(() => handleTaskPhaseComplete(), 500);
+        }
+      });
+    });
+
+    const hint = document.createElement('p');
+    hint.style.cssText = 'font-size:12px;color:var(--text-dim);text-align:center;margin-top:8px';
+    hint.textContent = `依次点击 ${cfg.seqLength} 颗星星来复现星座`;
+    content.appendChild(hint);
+
+    const resetBtn = document.createElement('button');
+    resetBtn.className = 'btn-secondary';
+    resetBtn.style.marginTop = '12px';
+    resetBtn.textContent = '🔄 重置';
+    resetBtn.addEventListener('click', () => {
+      GS.taskPhaseData.bSequence = [];
+      cells.forEach(c => c.classList.remove('selected-cell', 'correct', 'wrong'));
+    });
+    content.appendChild(resetBtn);
+  }
+}
+
+// ============================================================
+// SECTION 16: TASK TYPE - PATH TRACE
+// ============================================================
+function setupPathTrace(player) {
+  const cfg = GS.taskConfig;
+  const content = $('#task-game-content');
+
+  const canvas = document.createElement('canvas');
+  canvas.className = 'task-canvas';
+  canvas.width = 340;
+  canvas.height = 280;
+  canvas.style.width = '340px';
+  canvas.style.height = '280px';
+  canvas.style.border = '2px solid rgba(255,255,255,0.08)';
+  canvas.style.borderRadius = '16px';
+  canvas.style.background = 'rgba(0,0,0,0.3)';
+  content.appendChild(canvas);
+
+  const ctx = canvas.getContext('2d');
+  let drawing = false;
+  let points = [];
+
+  function getPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    return { x: (clientX - rect.left) * scaleX, y: (clientY - rect.top) * scaleY };
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    drawing = true; points = [];
+    const p = getPos(e); points.push(p);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (player === 'B' && GS.taskPhaseData.aPoints) {
+      drawGuidePath(ctx, GS.taskPhaseData.aPoints);
+    }
+    ctx.beginPath(); ctx.moveTo(p.x, p.y);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!drawing) return;
+    const p = getPos(e); points.push(p);
+    ctx.lineTo(p.x, p.y);
+    ctx.strokeStyle = player === 'A' ? '#ff6b9d' : '#64b5f6';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.shadowColor = player === 'A' ? '#ff6b9d' : '#64b5f6';
+    ctx.shadowBlur = 10;
+    ctx.stroke();
+  });
+  canvas.addEventListener('pointerup', () => {
+    drawing = false;
+    if (player === 'A') {
+      GS.taskPhaseData.aPoints = points;
+    } else {
+      GS.taskPhaseData.bPoints = points;
+    }
+  });
+
+  function drawGuidePath(ctx, pts) {
+    if (!pts || pts.length < 2) return;
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+    ctx.lineWidth = 6;
+    ctx.setLineDash([8, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  if (player === 'B' && GS.taskPhaseData.aPoints) {
+    drawGuidePath(ctx, GS.taskPhaseData.aPoints);
+  }
+
+  const doneBtn = document.createElement('button');
+  doneBtn.className = 'btn-primary';
+  doneBtn.style.marginTop = '12px';
+  doneBtn.textContent = '画好了 ✨';
+  doneBtn.addEventListener('click', () => handleTaskPhaseComplete());
+  content.appendChild(doneBtn);
+
+  const clearBtn = document.createElement('button');
+  clearBtn.className = 'btn-secondary';
+  clearBtn.style.marginTop = '8px';
+  clearBtn.textContent = '🗑️ 清除重画';
+  clearBtn.addEventListener('click', () => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (player === 'B' && GS.taskPhaseData.aPoints) {
+      drawGuidePath(ctx, GS.taskPhaseData.aPoints);
+    }
+    points = [];
+    if (player === 'A') GS.taskPhaseData.aPoints = [];
+    else GS.taskPhaseData.bPoints = [];
+  });
+  content.appendChild(clearBtn);
+}
+
+// ============================================================
+// SECTION 17: TASK TYPE - QUICK TIME
+// ============================================================
+function setupQuickTime(player) {
+  const cfg = GS.taskConfig;
+  const content = $('#task-game-content');
+
+  if (!GS.taskPhaseData.prompts) {
+    // Generate random sequence of A/B prompts
+    const prompts = [];
+    for (let i = 0; i < cfg.promptCount; i++) {
+      prompts.push({ target: Math.random() < 0.5 ? 'A' : 'B', id: i });
+    }
+    // Ensure roughly equal
+    GS.taskPhaseData.prompts = prompts;
+    GS.taskPhaseData.qtScore = 0;
+    GS.taskPhaseData.qtIndex = 0;
+    GS.taskPhaseData.qtHits = 0;
+    GS.taskPhaseData.qtTotal = 0;
+  }
+
+  const area = document.createElement('div');
+  area.className = 'qt-area';
+  content.appendChild(area);
+
+  const scoreDisplay = document.createElement('div');
+  scoreDisplay.style.cssText = 'font-family:var(--font-display);font-size:18px;color:var(--gold);margin-top:8px';
+  scoreDisplay.textContent = '得分: 0';
+  content.appendChild(scoreDisplay);
+
+  const isPlayerA = player === 'A';
+  let currentPrompt = null;
+  let promptTimeout = null;
+
+  function showNextPrompt() {
+    // Clear previous
+    area.innerHTML = '';
+    if (promptTimeout) clearTimeout(promptTimeout);
+
+    const idx = GS.taskPhaseData.qtIndex;
+    if (idx >= GS.taskPhaseData.prompts.length) {
+      handleTaskPhaseComplete();
+      return;
+    }
+
+    const prompt = GS.taskPhaseData.prompts[idx];
+    currentPrompt = prompt;
+
+    const target = document.createElement('div');
+    target.className = 'qt-target ' + (prompt.target === 'A' ? 'player-a-target' : 'player-b-target');
+    // Random position
+    target.style.left = rand(30, 250) + 'px';
+    target.style.top = rand(30, 180) + 'px';
+    target.textContent = prompt.target === 'A' ? GS.playerA.name : GS.playerB.name;
+
+    // Timer ring
+    const ring = document.createElement('div');
+    ring.className = 'qt-timer-ring';
+    ring.style.left = (parseInt(target.style.left) - 10) + 'px';
+    ring.style.top = (parseInt(target.style.top) - 10) + 'px';
+    area.appendChild(ring);
+
+    target.addEventListener('click', () => {
+      const isCorrectTarget = (isPlayerA && prompt.target === 'A') || (!isPlayerA && prompt.target === 'B');
+      if (isCorrectTarget) {
+        GS.taskPhaseData.qtHits++;
+        // Bonus for quick response
+        const reactionBonus = Math.max(0, 10 - (Date.now() - prompt.startTime) / 200);
+        GS.taskPhaseData.qtScore += 10 + Math.floor(reactionBonus);
+      }
+      GS.taskPhaseData.qtTotal++;
+      GS.taskPhaseData.qtIndex++;
+      scoreDisplay.textContent = `得分: ${GS.taskPhaseData.qtScore}`;
+      target.classList.add('hit');
+      setTimeout(() => showNextPrompt(), 300);
+    });
+
+    area.appendChild(target);
+    prompt.startTime = Date.now();
+
+    // Auto-expire
+    promptTimeout = setTimeout(() => {
+      if (currentPrompt === prompt) {
+        GS.taskPhaseData.qtTotal++;
+        GS.taskPhaseData.qtIndex++;
+        scoreDisplay.textContent = `得分: ${GS.taskPhaseData.qtScore}`;
+        showNextPrompt();
+      }
+    }, 2000);
+  }
+
+  // Role-specific instruction
+  const roleHint = document.createElement('p');
+  roleHint.style.cssText = 'font-size:12px;color:var(--text-dim);text-align:center;margin-bottom:8px';
+  roleHint.textContent = isPlayerA ? '🔴 只点粉色光球！' : '🔵 只点蓝色光球！';
+  content.insertBefore(roleHint, area);
+
+  setTimeout(showNextPrompt, 800);
+}
+
+// ============================================================
+// SECTION 18: TASK TYPE - DIALOGUE COMPLETE
+// ============================================================
+function setupDialogueComplete(player) {
+  const cfg = GS.taskConfig;
+  const content = $('#task-game-content');
+
+  const stem = document.createElement('p');
+  stem.style.cssText = 'font-size:18px;line-height:1.8;text-align:center;max-width:380px;margin-bottom:20px;font-family:var(--font-display)';
+  stem.textContent = '💌 ' + cfg.stem + '...';
+  content.appendChild(stem);
+
+  if (player === 'A') {
+    // Rank the completions by preference
+    GS.taskPhaseData.aRanking = [];
+    const list = document.createElement('div');
+    list.className = 'rank-list';
+    content.appendChild(list);
+
+    const shuffled = shuffle(cfg.completions.map((c, i) => ({ text: c, orig: i })));
+    shuffled.forEach((item, displayIndex) => {
+      const row = document.createElement('div');
+      row.className = 'rank-item';
+      row.dataset.origIndex = item.orig;
+      row.innerHTML = `<span class="rank-num">${displayIndex + 1}</span><span>${item.text}</span>`;
+      row.addEventListener('click', () => {
+        if (row.classList.contains('ranked')) {
+          // Remove from ranking
+          row.classList.remove('ranked');
+          row.querySelector('.rank-num').textContent = '?';
+          GS.taskPhaseData.aRanking = GS.taskPhaseData.aRanking.filter(r => r !== item.orig);
+        } else {
+          // Add to ranking
+          row.classList.add('ranked');
+          GS.taskPhaseData.aRanking.push(item.orig);
+          row.querySelector('.rank-num').textContent = GS.taskPhaseData.aRanking.length;
+        }
+        if (GS.taskPhaseData.aRanking.length >= 4) {
+          setTimeout(() => handleTaskPhaseComplete(), 400);
+        }
+      });
+      list.appendChild(row);
+    });
+
+    const hint = document.createElement('p');
+    hint.style.cssText = 'font-size:12px;color:var(--text-dim);text-align:center;margin-top:4px';
+    hint.textContent = '按喜好顺序依次点击（最先选的 = 最喜欢）';
+    content.appendChild(hint);
+  } else {
+    // Player B: pick one
+    GS.taskPhaseData.bChoice = null;
+    const cardsContainer = document.createElement('div');
+    cardsContainer.className = 'choice-cards';
+    content.appendChild(cardsContainer);
+
+    const shuffled = shuffle(cfg.completions.map((c, i) => ({ text: c, orig: i })));
+    shuffled.forEach(item => {
+      const card = document.createElement('div');
+      card.className = 'choice-card';
+      card.textContent = item.text;
+      card.addEventListener('click', () => {
+        cardsContainer.querySelectorAll('.choice-card').forEach(c => c.classList.remove('selected'));
+        card.classList.add('selected');
+        GS.taskPhaseData.bChoice = item.orig;
+        setTimeout(() => handleTaskPhaseComplete(), 400);
+      });
+      cardsContainer.appendChild(card);
+    });
+  }
+}
+
+// ============================================================
+// SECTION 19: TASK TYPE - FINAL BOSS
+// ============================================================
+function setupFinalBoss(player) {
+  const cfg = GS.taskConfig;
+  const content = $('#task-game-content');
+
+  // Combined mini-challenges specific to each player
+  if (!GS.taskPhaseData.bossScore) {
+    GS.taskPhaseData.bossScore = 0;
+    GS.taskPhaseData.bossPhase = 0;
+  }
+
+  if (player === 'A') {
+    // A does: rhythm + choice hybrid — 3 quick beats + 1 scenario
+    GS.taskPhaseData.bossPhase = 0;
+    runBossPhaseA(content);
+  } else {
+    // B does: memory + path hybrid
+    GS.taskPhaseData.bossPhase = 0;
+    runBossPhaseB(content);
+  }
+}
+
+function runBossPhaseA(content) {
+  content.innerHTML = '';
+  GS.taskPhaseData.bossPhase++;
+
+  if (GS.taskPhaseData.bossPhase === 1) {
+    // Phase 1: Tap 3 hearts in order (mini rhythm)
+    const p = document.createElement('p');
+    p.style.cssText = 'font-size:14px;color:var(--text-dim);text-align:center;margin-bottom:16px';
+    p.textContent = '🎯 第一关：快速点击3颗爱心';
+    content.appendChild(p);
+
+    const orbs = document.createElement('div');
+    orbs.className = 'rhythm-orbs';
+    for (let i = 0; i < 3; i++) {
+      const orb = document.createElement('div');
+      orb.className = 'rhythm-orb';
+      orb.textContent = '💖';
+      orb.dataset.idx = i;
+      orbs.appendChild(orb);
+    }
+    content.appendChild(orbs);
+
+    let currentIdx = 0;
+    const orbEls = orbs.querySelectorAll('.rhythm-orb');
+    orbEls[0].classList.add('active');
+
+    orbEls.forEach(orb => {
+      orb.addEventListener('click', () => {
+        const idx = parseInt(orb.dataset.idx);
+        if (idx === currentIdx && orb.classList.contains('active')) {
+          orb.classList.remove('active'); orb.classList.add('tapped');
+          GS.taskPhaseData.bossScore += 15;
+          currentIdx++;
+          if (currentIdx < 3) {
+            orbEls[currentIdx].classList.add('active');
+          } else {
+            setTimeout(() => runBossPhaseA(content), 500);
+          }
+        }
+      });
+    });
+  } else if (GS.taskPhaseData.bossPhase === 2) {
+    // Phase 2: Scenario choice
+    const p = document.createElement('p');
+    p.style.cssText = 'font-size:14px;color:var(--text-dim);text-align:center;margin-bottom:12px';
+    p.textContent = '💭 第二关：快速选择你的心声';
+    content.appendChild(p);
+
+    const q = document.createElement('p');
+    q.style.cssText = 'font-size:15px;font-family:var(--font-display);text-align:center;margin-bottom:16px';
+    q.textContent = '旅途中最让你心动的是...';
+    content.appendChild(q);
+
+    const opts = ['一起看过的风景', '对方不经意的微笑', '每次默契的配合', '牵手时的温度'];
+    const cards = document.createElement('div');
+    cards.className = 'choice-cards';
+    opts.forEach((opt, i) => {
+      const card = document.createElement('div');
+      card.className = 'choice-card';
+      card.textContent = opt;
+      card.addEventListener('click', () => {
+        GS.taskPhaseData.aBossChoice = i;
+        GS.taskPhaseData.bossScore += 25;
+        handleTaskPhaseComplete();
+      });
+      cards.appendChild(card);
+    });
+    content.appendChild(cards);
+  }
+}
+
+function runBossPhaseB(content) {
+  content.innerHTML = '';
+  GS.taskPhaseData.bossPhase++;
+
+  if (GS.taskPhaseData.bossPhase === 1) {
+    // B: Guess A's choice from phase 2
+    const p = document.createElement('p');
+    p.style.cssText = 'font-size:14px;color:var(--text-dim);text-align:center;margin-bottom:12px';
+    p.textContent = '🔮 猜猜你的搭档在上一关选了哪个？';
+    content.appendChild(p);
+
+    const q = document.createElement('p');
+    q.style.cssText = 'font-size:15px;font-family:var(--font-display);text-align:center;margin-bottom:16px';
+    q.textContent = '旅途中最让TA心动的是...';
+    content.appendChild(q);
+
+    const opts = ['一起看过的风景', '对方不经意的微笑', '每次默契的配合', '牵手时的温度'];
+    const cards = document.createElement('div');
+    cards.className = 'choice-cards';
+    opts.forEach((opt, i) => {
+      const card = document.createElement('div');
+      card.className = 'choice-card';
+      card.textContent = opt;
+      card.addEventListener('click', () => {
+        GS.taskPhaseData.bBossChoice = i;
+        if (i === GS.taskPhaseData.aBossChoice) GS.taskPhaseData.bossScore += 35;
+        else if (Math.abs(i - GS.taskPhaseData.aBossChoice) <= 1) GS.taskPhaseData.bossScore += 15;
+        GS.taskPhaseData.bossScore += 25; // base score for completion
+        handleTaskPhaseComplete();
+      });
+      cards.appendChild(card);
+    });
+    content.appendChild(cards);
+  }
+}
+
+// ============================================================
+// SECTION 20: TASK PHASE COMPLETION & SCORING
+// ============================================================
+async function handleTaskPhaseComplete() {
+  clearInterval(GS.taskTimerInterval);
+  const cfg = GS.taskConfig;
+
+  if (GS.taskPhase === 'A') {
+    // A done, hand off to B
+    await showHandoff('B');
+    GS.taskPhase = 'B';
+    GS.current = 'TASK_PLAYER_B';
+    await showScreen('screen-task-game');
+    setupTaskForPlayer('B');
+  } else {
+    // B done, compute score
+    computeScore();
+    GS.chapterTaskIndex++;
+    GS.taskScores.push({
+      taskId: cfg.id,
+      score: GS.taskScore,
+      maxScore: cfg.scoring.maxScore,
+      passed: GS.taskScore >= cfg.scoring.passThreshold,
+      stars: calculateStars(GS.taskScore, cfg.scoring.starThresholds)
+    });
+    const lastResult = GS.taskScores[GS.taskScores.length - 1];
+    if (lastResult.passed) GS.tasksPassed++;
+    GS.totalStars += lastResult.stars;
+    saveProgress();
+    particles.burst(window.innerWidth / 2, window.innerHeight / 2, 25, ['#ff6b9d','#ffd700','#ff8cab','#c44dff']);
+    await showTaskResult(lastResult);
+  }
+}
+
+function calculateStars(score, thresholds) {
+  let stars = 0;
+  for (const t of thresholds) { if (score >= t) stars++; }
+  return Math.min(stars, 3);
+}
+
+function computeScore() {
+  const cfg = GS.taskConfig;
+  switch (cfg.type) {
+    case 'rhythm_sync':
+      computeRhythmScore(); break;
+    case 'choice_alignment':
+      computeChoiceScore(); break;
+    case 'memory_pattern':
+      computeMemoryScore(); break;
+    case 'path_trace':
+      computePathScore(); break;
+    case 'quick_time':
+      computeQuickTimeScore(); break;
+    case 'dialogue_complete':
+      computeDialogueCompleteScore(); break;
+    case 'final_boss':
+      computeBossScore(); break;
+  }
+}
+
+function computeRhythmScore() {
+  const aBeats = GS.taskPhaseData.aBeatTimes || [];
+  const bBeats = GS.taskPhaseData.bBeatTimes || [];
+  if (aBeats.length === 0 || bBeats.length === 0) { GS.taskScore = 30; return; }
+  let totalDelta = 0;
+  const n = Math.min(aBeats.length, bBeats.length);
+  for (let i = 0; i < n; i++) {
+    // Compare position accuracy
+    const posMatch = aBeats[i].index === bBeats[i].index ? 1 : 0;
+    totalDelta += posMatch * 100;
+  }
+  GS.taskScore = Math.round(totalDelta / Math.max(aBeats.length, bBeats.length));
+}
+
+function computeChoiceScore() {
+  const a = GS.taskPhaseData.aChoice;
+  const b = GS.taskPhaseData.bChoice;
+  if (a === undefined || b === undefined) { GS.taskScore = 20; return; }
+  if (a === b) GS.taskScore = 100;
+  else if (Math.abs(a - b) === 1) GS.taskScore = 65;
+  else GS.taskScore = 35;
+}
+
+function computeMemoryScore() {
+  const target = GS.taskPhaseData.sequence || [];
+  const attempt = GS.taskPhaseData.bSequence || [];
+  if (target.length === 0) { GS.taskScore = 20; return; }
+  let correct = 0;
+  for (let i = 0; i < Math.min(target.length, attempt.length); i++) {
+    if (target[i][0] === attempt[i][0] && target[i][1] === attempt[i][1]) correct++;
+  }
+  GS.taskScore = Math.round((correct / target.length) * 100);
+}
+
+function computePathScore() {
+  const aPts = GS.taskPhaseData.aPoints || [];
+  const bPts = GS.taskPhaseData.bPoints || [];
+  if (aPts.length < 2 || bPts.length < 2) { GS.taskScore = 25; return; }
+  // Sample and compare
+  let totalDev = 0, count = 0;
+  const sampleRate = Math.max(1, Math.floor(Math.min(aPts.length, bPts.length) / 30));
+  for (let i = 0; i < Math.min(aPts.length, bPts.length); i += sampleRate) {
+    const ax = aPts[i].x, ay = aPts[i].y;
+    // Find closest point in B
+    let minDist = Infinity;
+    const bIdx = Math.floor(i * bPts.length / aPts.length);
+    const bx = bPts[Math.min(bIdx, bPts.length - 1)].x;
+    const by = bPts[Math.min(bIdx, bPts.length - 1)].y;
+    const dist = Math.sqrt((ax - bx) ** 2 + (ay - by) ** 2);
+    totalDev += dist;
+    count++;
+  }
+  const avgDev = totalDev / count;
+  GS.taskScore = Math.max(10, Math.round(100 - (avgDev / 3) * 100));
+  GS.taskScore = Math.min(100, GS.taskScore);
+}
+
+function computeQuickTimeScore() {
+  const hits = GS.taskPhaseData.qtHits || 0;
+  const total = GS.taskPhaseData.qtTotal || 1;
+  const score = GS.taskPhaseData.qtScore || 0;
+  GS.taskScore = Math.round(clamp(score / (total * 10) * 100, 10, 100));
+}
+
+function computeDialogueCompleteScore() {
+  const aRanking = GS.taskPhaseData.aRanking || [];
+  const bChoice = GS.taskPhaseData.bChoice;
+  if (aRanking.length === 0 || bChoice === undefined) { GS.taskScore = 25; return; }
+  const rankIndex = aRanking.indexOf(bChoice);
+  if (rankIndex === 0) GS.taskScore = 100;
+  else if (rankIndex === 1) GS.taskScore = 75;
+  else if (rankIndex === 2) GS.taskScore = 55;
+  else GS.taskScore = 35;
+}
+
+function computeBossScore() {
+  GS.taskScore = Math.round(clamp(GS.taskPhaseData.bossScore || 0, 15, 100));
+}
+
+// ============================================================
+// SECTION 21: HANDOFF & RESULTS
+// ============================================================
+async function showHandoff(toPlayer) {
+  const playerName = toPlayer === 'B' ? GS.playerB.name : GS.playerA.name;
+  $('#handoff-text').textContent = `请将设备交给 ${playerName}`;
+  $('#handoff-overlay').classList.add('active');
+  await new Promise(resolve => { GS.handoffResolve = resolve; });
+}
+
+function handleHandoffReady() {
+  $('#handoff-overlay').classList.remove('active');
+  if (GS.handoffResolve) { GS.handoffResolve(); GS.handoffResolve = null; }
+}
+
+async function showTaskResult(result) {
+  const cfg = GS.taskConfig;
+  const passed = result.passed;
+
+  const icon = passed ? cfg.reward.icon : cfg.sweetPunishment.icon;
+  const title = passed ? cfg.reward.title : cfg.sweetPunishment.title;
+  const desc = passed ? cfg.reward.desc : cfg.sweetPunishment.desc;
+  const reward = passed ? `✨ 奖励：解锁心动剧情 + ${result.stars}颗星` : '💝 小甜蜜惩罚：虽然没通过，但你们的心更近了呢~';
+
+  const starsHtml = [1, 2, 3].map(s => `
+    <span class="result-star ${s <= result.stars ? 'earned' : ''}">${s <= result.stars ? '⭐' : '☆'}</span>
+  `).join('');
+
+  $('#result-content').innerHTML = `
+    <div class="result-icon">${icon}</div>
+    <div class="result-title">${title}</div>
+    <div class="result-score">${result.score} 分</div>
+    <div class="result-stars">${starsHtml}</div>
+    <div class="result-desc">${desc}</div>
+    <div class="result-reward">${reward}</div>
+  `;
+
+  $('btn-result-continue').textContent = passed ? '继续旅程 💫' : '没关系，继续前进 💪';
+  GS.current = 'TASK_RESULT';
+  await transitionTo('screen-task-result', 'zoom');
+}
+
+async function handleResultContinue() {
+  const taskIds = CHAPTER_TASKS[GS.chapter];
+  if (GS.chapterTaskIndex >= taskIds.length) {
+    // Chapter complete
+    await showChapterOutro();
+  } else {
+    // More dialogue before next task
+    GS.chapterDialogueIndex = GS.dialogueQueue.length; // skip remaining dialogue for this segment
+    startNextTask();
+  }
+}
+
+// ============================================================
+// SECTION 22: CHAPTER OUTRO & ENDINGS
+// ============================================================
+async function showChapterOutro() {
+  const ch = STORY.chapters[GS.chapter];
+  const taskIds = CHAPTER_TASKS[GS.chapter];
+  const chapterScores = GS.taskScores.filter(s => taskIds.includes(s.taskId));
+  const chapterStars = chapterScores.reduce((sum, s) => sum + s.stars, 0);
+
+  $('#chapter-outro-content').innerHTML = `
+    <div class="chapter-outro-icon">${ch.outro.icon}</div>
+    <div class="chapter-outro-title">${ch.outro.title}</div>
+    <div class="chapter-outro-text">${ch.outro.text}</div>
+    <div class="chapter-outro-stats">
+      <div class="chapter-stat">
+        <div class="chapter-stat-val">${chapterStars}/${taskIds.length * 3}</div>
+        <div class="chapter-stat-label">⭐ 星星</div>
+      </div>
+      <div class="chapter-stat">
+        <div class="chapter-stat-val">${GS.affectionScore}</div>
+        <div class="chapter-stat-label">💗 心动值</div>
+      </div>
+    </div>
+  `;
+
+  GS.current = 'CHAPTER_OUTRO';
+  GS.chapterBgClass = ch.bg + ' screen';
+  await transitionTo('screen-chapter-outro', 'zoom');
+
+  if (GS.chapter >= 3) {
+    // Game complete - change button
+    const btn = $('#chapter-outro-content').nextElementSibling;
+    if (btn) btn.textContent = '查看结局 🎉';
+  }
+}
+
+async function handleChapterOutroContinue() {
+  if (GS.chapter >= 3) {
+    await showEnding();
+  } else {
+    GS.chapter++;
+    startChapter(GS.chapter);
+  }
+}
+
+async function showEnding() {
+  const finalScore = GS.affectionScore + (GS.totalStars * 5) + (GS.tasksPassed * 8);
+  let ending;
+  if (finalScore >= 240) ending = { rank: 'S', title: '永恒之约', enTitle: 'Eternal Promise', desc: '你们的心灵完美契合，心动星球为你们而闪耀。从森林到星河再到秘境，每一步都是爱的证明。从今往后，无论宇宙多么浩瀚，你们都将永远相伴。', emoji: '💍✨' };
+  else if (finalScore >= 170) ending = { rank: 'A', title: '甜蜜相伴', enTitle: 'Sweet Companionship', desc: '一路走来，你们的默契越来越深。虽然偶尔有小波折，但那些都是最珍贵的回忆。心动星球的星光，将永远照亮你们前行的路。', emoji: '💕🌟' };
+  else if (finalScore >= 100) ending = { rank: 'B', title: '心之所向', enTitle: 'Where the Heart Points', desc: '你们的心已经找到了彼此的方向。心动星球的门为你们打开了一条缝——只要继续并肩前行，总有一天会抵达最深处。', emoji: '💗🌙' };
+  else ending = { rank: 'C', title: '未完待续', enTitle: 'To Be Continued', desc: '虽然这次没能完全解锁心动星球的秘密，但每一次心动的瞬间，每一次相视的微笑，都是这段旅程最美的风景。下一段冒险，还在等你们。', emoji: '🌸💌' };
+
+  $('#ending-content').innerHTML = `
+    <div class="ending-rank">${ending.rank}</div>
+    <div class="ending-title">${ending.title}</div>
+    <p style="font-size:13px;color:var(--text-dim);margin-bottom:8px">${ending.enTitle}</p>
+    <div style="font-size:48px;margin:12px 0">${ending.emoji}</div>
+    <div class="ending-desc">${ending.desc}</div>
+    <div class="ending-stats">
+      <div class="ending-stat">
+        <div class="ending-stat-val">${GS.totalStars} ⭐</div>
+        <div style="font-size:11px;color:var(--text-dim)">总星星</div>
+      </div>
+      <div class="ending-stat">
+        <div class="ending-stat-val">${GS.affectionScore} 💗</div>
+        <div style="font-size:11px;color:var(--text-dim)">心动值</div>
+      </div>
+      <div class="ending-stat">
+        <div class="ending-stat-val">${GS.tasksPassed}/${GS.taskScores.length} 🎯</div>
+        <div style="font-size:11px;color:var(--text-dim)">通过任务</div>
+      </div>
+    </div>
+  `;
+
+  GS.current = 'ENDING';
+  particles.setTheme('hearts');
+  particles.burst(window.innerWidth / 2, window.innerHeight / 2, 40, ['#ff6b9d','#ffd700','#ff8cab','#c44dff','#e8b4f8']);
+  await transitionTo('screen-ending', 'zoom');
+}
+
+async function handleEndingContinue() {
+  await showCredits();
+}
+
+async function showCredits() {
+  $('#credits-scroll').innerHTML = `
+    <h2>🎬 致谢</h2>
+    <p class="credits-role">游戏设计</p>
+    <p class="credits-name">${GS.playerA.name} & ${GS.playerB.name}</p>
+    <p class="credits-role">心动星球守护者</p>
+    <p class="credits-name">你和你爱的人</p>
+    <p class="credits-role">技术支持</p>
+    <p class="credits-name">Claude Code 💻</p>
+    <div class="credits-message">
+      <p>感谢你们一起完成了这段奇妙的旅程。</p>
+      <p>从心动森林的第一缕微光，</p>
+      <p>到星河之上的璀璨星空，</p>
+      <p>再到专属秘境的永恒约定——</p>
+      <p>每一刻，都是不可替代的心动瞬间。</p>
+      <p style="margin-top:20px">💕</p>
+      <p style="font-family:var(--font-display);font-size:18px">愿你们的故事，永远未完待续...</p>
+    </div>
+    <p style="font-size:12px;color:var(--text-dim)">《和你奔赴心动星球》</p>
+    <p style="font-size:11px;color:rgba(255,255,255,0.3)">Journey to the Heartbeat Planet</p>
+  `;
+  GS.current = 'CREDITS';
+  await transitionTo('screen-credits', 'fade');
+}
+
+async function handleReturnToTitle() {
+  sessionStorage.removeItem('heartbeat_planet_save');
+  GS.current = 'TITLE';
+  GS.chapter = 1;
+  particles.setTheme('hearts');
+  GS.chapterBgClass = 'bg-ch1';
+  await transitionTo('screen-title', 'fade');
+}
+
+// ============================================================
+// SECTION 23: INITIALIZATION
+// ============================================================
+let particles;
+try {
+  const canvas = $('particle-canvas');
+  if (!canvas) throw new Error('Canvas element not found');
+  particles = new ParticleEngine(canvas);
+} catch(e) {
+  console.error('Particle init failed:', e);
+  // Create a dummy particles object so the game doesn't crash
+  particles = { setTheme:()=>{}, startLoop:()=>{}, burst:()=>{}, stopLoop:()=>{} };
+}
+
+function init() {
+  try {
+    particles.setTheme('hearts');
+    particles.startLoop();
+    GS.current = 'TITLE';
+    showScreen('screen-title');
+    updateChapterDots();
+    updateAffectionMeter();
+
+    // ---- Button Event Bindings ----
+    const bind = (id, handler) => { const el = $(id); if (el) el.addEventListener('click', handler); };
+    bind('btn-start-game', handleStartGame);
+    bind('btn-continue', handleContinue);
+    bind('btn-role-confirm', handleRoleConfirm);
+    bind('btn-name-confirm', handleNameConfirm);
+    bind('btn-task-start', handleTaskStart);
+    bind('btn-result-continue', handleResultContinue);
+    bind('btn-handoff-ready', handleHandoffReady);
+    bind('btn-chapter-outro', handleChapterOutroContinue);
+    bind('btn-ending-continue', handleEndingContinue);
+    bind('btn-return-title', handleReturnToTitle);
+
+    // ---- Keyboard & Input Handlers ----
+    document.addEventListener('keydown', (e) => {
+      if (e.key === ' ' || e.key === 'Enter') {
+        const dlg = $('screen-dialogue');
+        if (dlg && dlg.classList.contains('active')) {
+          e.preventDefault();
+          if (GS.typewriterInterval) skipTypewriter();
+          else if (!GS.currentDialogueNode || !GS.currentDialogueNode.choices) {
+            GS.chapterDialogueIndex++;
+            advanceDialogue();
+          }
+        }
+      }
+    });
+
+    const nameField = $('name-input-field');
+    if (nameField) {
+      nameField.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') handleNameConfirm();
+      });
+    }
+
+    // Dialogue click handler
+    const dialogueScreen = $('screen-dialogue');
+    if (dialogueScreen) {
+      dialogueScreen.addEventListener('click', (e) => {
+        if (e.target.classList.contains('choice-btn')) return;
+        if (!dialogueScreen.classList.contains('active')) return;
+        if (GS.typewriterInterval) {
+          skipTypewriter();
+        } else if (!GS.currentDialogueNode || !GS.currentDialogueNode.choices) {
+          GS.chapterDialogueIndex++;
+          advanceDialogue();
+        }
+      });
+    }
+
+    // Check for saved game
+    const saved = sessionStorage.getItem('heartbeat_planet_save');
+    if (saved) {
+      const cb = document.querySelector('#screen-title .btn-secondary');
+      if (cb) cb.style.display = 'inline-block';
+    }
+
+    console.log('🎮 游戏初始化完成！点击"开始冒险"开始游戏');
+  } catch(e) {
+    console.error('Init error:', e);
+    alert('游戏加载出错：' + e.message + '\n请刷新页面重试');
+  }
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
